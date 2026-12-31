@@ -28,6 +28,11 @@ pebble install --emulator gabbro
 
 Requires the Pebble SDK/toolchain matching the Core Devices Pebble app (SDK 4.44 here).
 
+Settings are saved on the watch (persist storage) and on the phone (PKJS localStorage),
+and stay in sync over AppMessage. The phone app needs the Internet (api.open-meteo.com)
+and Location permissions declared in `package.json` for weather; everything else works
+without them.
+
 ## Layout
 
 - `src/c/face.c` - drawing for rectangular and round layouts.
@@ -35,3 +40,7 @@ Requires the Pebble SDK/toolchain matching the Core Devices Pebble app (SDK 4.44
 - `src/c/main.c` - window, tick subscription, battery/Bluetooth, AppMessage plumbing.
 - `src/pkjs/index.js` - stores settings, fetches weather, talks to the settings page.
 - `src/config/index.html` - the settings page shown by the Pebble app.
+- `resources/icons/icon.png` - 25x25 menu icon used in the pbw.
+- `store/` - 144x144 and 80x80 app store icons.
+- `tools/make_icon.py` - regenerates all icon sizes (Pillow).
+- `shots/` - emulator screenshots (git-ignored).

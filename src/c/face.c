@@ -82,6 +82,7 @@ static void draw_text_in(GContext *ctx, const char *text, GFont font, GColor col
   draw_text_call(ctx, text, font, GRect(box.origin.x, ty, box.size.w, ts.h + 6), align, NULL);
 }
 
+#if defined(PBL_ROUND)
 static void draw_text_centre(GContext *ctx, const char *text, GFont font, GColor color, int cx,
                              int cy, int max_w) {
   GSize ts = measure_text(text, font);
@@ -89,6 +90,7 @@ static void draw_text_centre(GContext *ctx, const char *text, GFont font, GColor
   draw_text_call(ctx, text, font, GRect(cx - max_w / 2, cy - ts.h / 2, max_w, ts.h + 6),
                      GTextAlignmentCenter, NULL);
 }
+#endif
 
 static const char *const k_weekdays[7] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
 
@@ -284,38 +286,34 @@ static void draw_hub(GContext *ctx, int cx, int cy, int R) {
 #if defined(PBL_ROUND)
 
 static void draw_x_round(GContext *ctx, int cx, int cy, int R) {
-  const int32_t a = (int32_t)((int64_t)TRIG_MAX_ANGLE * 325 / 3600);  // 32.5 degrees
-  const int32_t s = sin_lookup(a);
-  const int32_t c = cos_lookup(a);
-  int hw = (R * 195 + 500) / 1000;
-  if (hw < 2) hw = 2;
-  int L = 2 * R;
-  int ux = (int)((int64_t)s * L / TRIG_MAX_ANGLE);
-  int uy = (int)((int64_t)c * L / TRIG_MAX_ANGLE);
-  int px = (int)((int64_t)c * hw / TRIG_MAX_ANGLE);
-  int py = (int)((int64_t)s * hw / TRIG_MAX_ANGLE);
+  // Measured from the real X-Rated dial: bars at +-34 degrees from vertical,
+  // reached to the rim, clipped flat at +-0.75 R.
+  int top_c = (R * 506 + 500) / 1000;  // centre x of a bar end relative to cx
+  int hx = (R * 230 + 500) / 1000;     // horizontal half-width of a bar
+  int band = (R * 750 + 500) / 1000;   // flat cut distance from centre
+  int y_top = cy - band, y_bot = cy + band;
   graphics_context_set_fill_color(ctx, to_gcolor(g_settings.x_color));
-  GPoint bar1[4] = {
-      GPoint(cx + ux + px, cy + uy - py),
-      GPoint(cx + ux - px, cy + uy + py),
-      GPoint(cx - ux - px, cy - uy + py),
-      GPoint(cx - ux + px, cy - uy - py),
+  GPoint bar_a[4] = {
+      GPoint(cx - top_c - hx, y_top),
+      GPoint(cx - top_c + hx, y_top),
+      GPoint(cx + top_c + hx, y_bot),
+      GPoint(cx + top_c - hx, y_bot),
   };
-  GPoint bar2[4] = {
-      GPoint(cx - ux + px, cy + uy - py),
-      GPoint(cx - ux - px, cy + uy + py),
-      GPoint(cx + ux - px, cy - uy + py),
-      GPoint(cx + ux + px, cy - uy - py),
+  GPoint bar_b[4] = {
+      GPoint(cx + top_c - hx, y_top),
+      GPoint(cx + top_c + hx, y_top),
+      GPoint(cx - top_c + hx, y_bot),
+      GPoint(cx - top_c - hx, y_bot),
   };
-  fill_poly4(ctx, bar1);
-  fill_poly4(ctx, bar2);
+  fill_poly4(ctx, bar_a);
+  fill_poly4(ctx, bar_b);
 }
 
 static void draw_wordmark_round(GContext *ctx, int cx, int cy, int R, bool large, GColor ink) {
-  GFont f_sw = fonts_get_system_font(large ? FONT_KEY_GOTHIC_24_BOLD : FONT_KEY_GOTHIC_14_BOLD);
-  GFont f_ch = fonts_get_system_font(large ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_09);
-  int y_sw = cy + (R * 770 + 500) / 1000;
-  int y_ch = cy + (R * 858 + 500) / 1000;
+  GFont f_sw = fonts_get_system_font(large ? FONT_KEY_GOTHIC_18_BOLD : FONT_KEY_GOTHIC_14_BOLD);
+  GFont f_ch = fonts_get_system_font(FONT_KEY_GOTHIC_09);
+  int y_sw = cy + (R * 780 + 500) / 1000;
+  int y_ch = cy + (R * 869 + 500) / 1000;
   draw_text_centre(ctx, "swatch", f_sw, ink, cx, y_sw, 2 * R);
   draw_text_centre(ctx, "SWISS", f_ch, ink, cx, y_ch, 2 * R);
 }

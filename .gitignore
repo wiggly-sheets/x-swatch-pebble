@@ -1,3 +1,4 @@
 build/
 *.pbw
 .DS_Store
+shots/
