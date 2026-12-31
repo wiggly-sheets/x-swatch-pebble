@@ -22,7 +22,8 @@ enum {
   XS_CORNER_TL = 1,
   XS_CORNER_TR = 2,
   XS_CORNER_BL = 3,
-  XS_CORNER_BR = 4
+  XS_CORNER_BR = 4,
+  XS_CORNER_LEFT = 5  // middle of the left side (9 o'clock)
 };
 
 enum {

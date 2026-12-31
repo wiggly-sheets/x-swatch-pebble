@@ -256,6 +256,7 @@
         <option value="2">Top right</option>
         <option value="3">Bottom left</option>
         <option value="4">Bottom right</option>
+        <option value="5">Left side</option>
       </select>
     </div>
     <div class="row">
@@ -266,6 +267,7 @@
         <option value="2">Top right</option>
         <option value="3">Bottom left</option>
         <option value="4">Bottom right</option>
+        <option value="5">Left side</option>
       </select>
     </div>
     <div class="row">
@@ -276,6 +278,7 @@
         <option value="2">Top right</option>
         <option value="3">Bottom left</option>
         <option value="4">Bottom right</option>
+        <option value="5">Left side</option>
       </select>
     </div>
     <div class="row">
@@ -289,7 +292,7 @@
         <option value="1">°F</option>
       </select>
     </div>
-    <p class="hint">Weather shows the current temperature from Open-Meteo, using your phone's location, and refreshes about every 15 minutes. If two indicators share a corner they sit side by side.</p>
+    <p class="hint">Weather shows the current temperature from Open-Meteo, using your phone's location, and refreshes about every 15 minutes. “Left side” puts an indicator at 9 o'clock, halfway up the left edge. If several indicators share a position they sit side by side.</p>
   </section>
 
   <p class="foot">All settings live in the Pebble app. Open them from the watchface's settings.</p>
@@ -396,9 +399,9 @@
     s.showSeconds = !!(input.showSeconds === true || input.showSeconds === 1 ||
                        input.showSeconds === '1' || input.showSeconds === 'true');
     s.dateMode = clampInt(input.dateMode, 0, 4, DEFAULTS.dateMode);
-    s.battCorner = clampInt(input.battCorner, 0, 4, DEFAULTS.battCorner);
-    s.btCorner = clampInt(input.btCorner, 0, 4, DEFAULTS.btCorner);
-    s.weatherCorner = clampInt(input.weatherCorner, 0, 4, DEFAULTS.weatherCorner);
+    s.battCorner = clampInt(input.battCorner, 0, 5, DEFAULTS.battCorner);
+    s.btCorner = clampInt(input.btCorner, 0, 5, DEFAULTS.btCorner);
+    s.weatherCorner = clampInt(input.weatherCorner, 0, 5, DEFAULTS.weatherCorner);
     s.tempUnit = clampInt(input.tempUnit, 0, 1, DEFAULTS.tempUnit);
     s.weatherIcon = !!(input.weatherIcon === true || input.weatherIcon === 1 ||
                        input.weatherIcon === '1' || input.weatherIcon === 'true');
@@ -524,7 +527,7 @@
     // Corner indicator badges, placed in the open wedges between the X arms with the
     // same slot table the watchface uses, so nothing sits on top of the X.
     var SLOTS = [[-10.2, 0.84], [10.2, 0.84], [288, 0.76], [265, 0.76], [242, 0.76], [66, 0.76], [113, 0.76]];
-    var CORNER_SLOTS = { 1: [0, 2, 3, 4], 2: [1, 5, 6, 3], 3: [4, 3, 2, 5], 4: [6, 5, 4, 1] };
+    var CORNER_SLOTS = { 1: [0, 2, 3, 4], 2: [1, 5, 6, 3], 3: [4, 3, 2, 5], 4: [6, 5, 4, 1], 5: [3, 2, 4, 5] };
     var items = [];
     if (settings.btCorner) items.push({ kind: 'bt', corner: settings.btCorner });
     if (settings.battCorner) items.push({ kind: 'batt', corner: settings.battCorner });
@@ -717,7 +720,8 @@
 
   Object.keys(selects).forEach(function (key) {
     selects[key].addEventListener('change', function () {
-      settings[key] = clampInt(selects[key].value, 0, key === 'tempUnit' ? 1 : 4, DEFAULTS[key]);
+      var max = key === 'tempUnit' ? 1 : (key === 'dateMode' ? 4 : 5);
+      settings[key] = clampInt(selects[key].value, 0, max, DEFAULTS[key]);
       markDirty();
     });
   });

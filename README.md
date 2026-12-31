@@ -16,8 +16,8 @@ watchface settings page; there are no on-watch menus.
   black-on-white to white-on-black; the X, logo, date, hands and indicators all invert.
 - **Date**: off, day number (13), weekday + day (Tue 13), US (12/13/26) or EU (13/12/26).
 - **Seconds hand**: on or off. Off ticks once a minute to save battery.
-- **Indicators**: battery, Bluetooth and weather can each be placed in any corner or turned
-  off. Weather is the current temperature in °C or °F from Open-Meteo, located with the
+- **Indicators**: battery, Bluetooth and weather can each be placed in any corner, on the
+  left side (9 o'clock), or turned off. Weather is the current temperature in °C or °F from Open-Meteo, located with the
   phone's location when the face is shown; it refreshes about every 15 minutes. A weather
   symbol (sun, cloud, rain, snow, fog, thunder) can optionally sit beside the temperature;
   the symbols are Lucide icons rasterised to 16/22 px bitmaps in resources/images/wx/.

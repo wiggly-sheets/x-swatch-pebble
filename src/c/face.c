@@ -457,13 +457,14 @@ static const IndSlot k_slots[7] = {
     {1130, 760},  // 6: right wedge, below the date window
 };
 
-// Preferred slots per corner setting (index = XS_CORNER_*).
-static const int8_t k_corner_slots[5][4] = {
+// Preferred slots per position setting (index = XS_CORNER_*).
+static const int8_t k_corner_slots[6][4] = {
     {-1, -1, -1, -1},
     {0, 2, 3, 4},  // top left
     {1, 5, 6, 3},  // top right
     {4, 3, 2, 5},  // bottom left
     {6, 5, 4, 1},  // bottom right
+    {3, 2, 4, 5},  // left side (9 o'clock)
 };
 static const int8_t k_any_slot[7] = {0, 1, 2, 3, 4, 5, 6};
 
@@ -837,6 +838,40 @@ static void draw_indicators_rect(GContext *ctx, int w, int h, int ox, int oy, in
       }
     }
   }
+  // Left-side position: a column at the left edge, vertically centred on the dial.
+  {
+    int ids[3], count = 0;
+    if (corners[0] == XS_CORNER_LEFT) ids[count++] = 0;
+    if (corners[1] == XS_CORNER_LEFT) ids[count++] = 1;
+    if (corners[2] == XS_CORNER_LEFT) ids[count++] = 2;
+    if (count > 0) {
+      bool multi = count > 1;
+      int step = (16 * s1000 + 500) / 1000;
+      int base = oy + (84 * s1000 + 500) / 1000;
+      int ih = multi ? compact_icon : icon_size;
+      int gapx = multi ? 2 : icon_gap;
+      int ibw = multi ? compact_batt_w : batt_w;
+      int ibh = multi ? compact_batt_h : batt_h;
+      int ibth = multi ? compact_bt_h : bt_h;
+      for (int i = 0; i < count; i++) {
+        int cy = base + (2 * i - (count - 1)) * step / 2;
+        int id = ids[i];
+        if (id == 0) {
+          draw_bt_icon(ctx, left + (multi ? ibth * 31 / 100 : bt_w / 2), cy, ibth, bt_connected, ink);
+        } else if (id == 1) {
+          draw_battery_icon(ctx, left, cy - ibh / 2, ibw, ibh, battery_percent, ink);
+        } else if (wx_icon) {
+          draw_weather_symbol(ctx, left, cy - ih / 2, ih, weather_kind(g_weather_code), ink);
+          draw_text_in(ctx, temp, wfont, ink, GRect(left + ih + gapx, cy - 24, ts.w + 4, 48),
+                       GTextAlignmentLeft);
+        } else {
+          draw_text_in(ctx, temp, wfont, ink, GRect(left, cy - 24, ts.w + 4, 48),
+                       GTextAlignmentLeft);
+        }
+      }
+    }
+  }
+
 }
 
 static void draw_rect(GContext *ctx, GRect bounds, const struct tm *now, bool bt_connected,

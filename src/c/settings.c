@@ -33,9 +33,9 @@ void xs_settings_defaults(XsSettings *s) {
 void xs_settings_sanitize(XsSettings *s) {
   s->show_seconds = s->show_seconds ? 1 : 0;
   if (s->date_mode >= XS_DATE_MODE_COUNT) s->date_mode = XS_DATE_DAY;
-  if (s->batt_corner > XS_CORNER_BR) s->batt_corner = XS_CORNER_OFF;
-  if (s->bt_corner > XS_CORNER_BR) s->bt_corner = XS_CORNER_OFF;
-  if (s->weather_corner > XS_CORNER_BR) s->weather_corner = XS_CORNER_OFF;
+  if (s->batt_corner > XS_CORNER_LEFT) s->batt_corner = XS_CORNER_OFF;
+  if (s->bt_corner > XS_CORNER_LEFT) s->bt_corner = XS_CORNER_OFF;
+  if (s->weather_corner > XS_CORNER_LEFT) s->weather_corner = XS_CORNER_OFF;
   if (s->temp_unit > XS_UNIT_F) s->temp_unit = XS_UNIT_C;
   s->weather_icon = s->weather_icon ? 1 : 0;
   s->bg &= 0xFFFFFF;
