@@ -352,6 +352,7 @@
   var settings = normalize({});
   var dirty = false;
   var requested = false;
+  var loadedFromPhone = false;
   var saving = false;
   var statusTimer = 0;
 
@@ -685,11 +686,13 @@
     });
   }
 
-  function requestSettings() {
-    if (requested || !hasBridge) return;
+  function requestSettings(force) {
+    if (!hasBridge) return;
+    if (requested && !force) return;
     requested = true;
     sendTo('pkjs', { type: 'getSettings' }, 6000).then(function (reply) {
       if (!reply || !reply.ok) throw new Error('bad reply');
+      loadedFromPhone = true;
       if (reply.color === false) isColorWatch = false;
       else if (reply.color === true) isColorWatch = true;
       if (!isColorWatch) enforceBW(settings);
@@ -698,7 +701,7 @@
       render();
       if (!dirty) setStatus('');
     }, function () {
-      requested = false;
+      if (!loadedFromPhone) requested = false;
       if (!dirty) setStatus('');
     });
   }
@@ -745,9 +748,9 @@
   } else {
     render();
     Pebble.addEventListener('ready', function (event) {
-      if (!event || !event.target || event.target === 'pkjs') requestSettings();
+      if (!event || !event.target || event.target === 'pkjs') requestSettings(!loadedFromPhone);
     });
-    setTimeout(requestSettings, 1200);
+    setTimeout(function () { requestSettings(false); }, 1200);
   }
 })();
 </script>
