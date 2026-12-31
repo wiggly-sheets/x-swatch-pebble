@@ -1,0 +1,12 @@
+X-Rated — the 1987 Swatch X-Rated brought up to date for every Pebble. Inspired by the classic Swatch X-Rated from 1987 and the original X Swatch watchface by manofconviction (2014): white dial, bold X running to the rim, the swatch / SWISS wordmark, white hands and a red seconds hand. Faithful 144×168 layout on Pebble Classic, Steel, Pebble 2, Time and 2 Duo; scaled for Pebble Time 2; a round-dial design for Pebble Time Round and Round 2.
+
+Everything is set from the watchface's settings page in the Pebble app — no on-watch menus:
+- Presets: Classic, Purple and Night.
+- Colours: background, X and seconds hand, from all 64 Pebble colours. On black-and-white watches a single Inverse mode flips the face to black with a white X, icons and date.
+- Date: off, day number (13), weekday + day (Tue 13), US (12/13/26) or EU (13/12/26).
+- Seconds hand: on or off (off ticks once a minute to save battery).
+- Indicators: battery, Bluetooth and weather can each go in any corner, on the left side, or be turned off. Round faces keep them in the open gaps beside the X so nothing covers it. Battery percentage can sit above, below, left or right of the icon.
+- Weather: current temperature from Open-Meteo using your phone's location — °C or °F, with or without the unit letter, and with an optional weather symbol (sun, partly cloudy, cloud, fog, drizzle, rain, snow, thunder); refreshed about every 15 minutes.
+- Top text: off, © PEBBLE 2027, or © 1987 SWATCH AG as on the original — curved near the rim on round watches.
+
+Weather data by Open-Meteo.com; location is only used for the weather.
