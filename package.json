@@ -1,0 +1,69 @@
+{
+  "name": "x-swatch-pebble",
+  "author": "Zeb",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app",
+    "watchface"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "X Swatch",
+    "uuid": "24208f7f-9a5a-42bc-80cd-40cb6d6fc8f2",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "aplite",
+      "basalt",
+      "chalk",
+      "diorite",
+      "emery",
+      "flint",
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "capabilities": [
+      "configurable",
+      "location"
+    ],
+    "configPage": "src/config/index.html",
+    "messageKeys": [
+      "Settings",
+      "TemperatureC",
+      "WeatherCode",
+      "WeatherAt",
+      "RequestWeather",
+      "Hello"
+    ],
+    "resources": {
+      "media": [
+        {
+          "menuIcon": true,
+          "type": "png",
+          "name": "MENU_ICON",
+          "file": "icons/icon.png"
+        }
+      ]
+    },
+    "usesPermissions": [
+      {
+        "name": "Internet",
+        "parameters": {
+          "domains": [
+            "api.open-meteo.com"
+          ]
+        },
+        "reason": "To fetch the current temperature from Open-Meteo for the weather indicator.",
+        "required": true
+      },
+      {
+        "name": "Location",
+        "reason": "To show the weather where you are.",
+        "required": true
+      }
+    ]
+  }
+}

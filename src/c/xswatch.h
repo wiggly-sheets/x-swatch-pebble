@@ -1,0 +1,58 @@
+#pragma once
+
+#include <pebble.h>
+
+#define XS_PERSIST_SETTINGS 1
+#define XS_PERSIST_WEATHER 2
+#define XS_BLOB_LEN 16
+#define XS_BLOB_VERSION 1
+#define XS_WEATHER_STALE_SEC (20 * 60)
+
+enum {
+  XS_DATE_OFF = 0,
+  XS_DATE_DAY = 1,      // 13
+  XS_DATE_WEEKDAY = 2,  // Tue 13
+  XS_DATE_MDY = 3,      // 12/13/26
+  XS_DATE_DMY = 4,      // 13/12/26
+  XS_DATE_MODE_COUNT = 5
+};
+
+enum {
+  XS_CORNER_OFF = 0,
+  XS_CORNER_TL = 1,
+  XS_CORNER_TR = 2,
+  XS_CORNER_BL = 3,
+  XS_CORNER_BR = 4
+};
+
+enum {
+  XS_UNIT_C = 0,
+  XS_UNIT_F = 1
+};
+
+typedef struct {
+  uint8_t show_seconds;
+  uint8_t date_mode;
+  uint8_t batt_corner;
+  uint8_t bt_corner;
+  uint8_t weather_corner;
+  uint8_t temp_unit;
+  uint32_t bg;
+  uint32_t x_color;
+  uint32_t sec_color;
+} XsSettings;
+
+extern XsSettings g_settings;
+extern bool g_weather_valid;
+extern int16_t g_weather_temp_c;
+extern uint8_t g_weather_code;
+extern int32_t g_weather_at;
+
+void xs_settings_defaults(XsSettings *s);
+void xs_settings_sanitize(XsSettings *s);
+bool xs_settings_from_blob(XsSettings *s, const uint8_t *blob, size_t len);
+void xs_settings_to_blob(const XsSettings *s, uint8_t *blob);
+void xs_settings_load(void);
+void xs_settings_save(void);
+void xs_weather_load(void);
+void xs_weather_save(void);

@@ -1,0 +1,127 @@
+#include "xswatch.h"
+
+#include <string.h>
+
+XsSettings g_settings;
+bool g_weather_valid = false;
+int16_t g_weather_temp_c = 0;
+uint8_t g_weather_code = 0;
+int32_t g_weather_at = 0;
+
+static uint32_t luma(uint32_t rgb) {
+  uint32_t r = (rgb >> 16) & 0xFF;
+  uint32_t g = (rgb >> 8) & 0xFF;
+  uint32_t b = rgb & 0xFF;
+  return (r * 30 + g * 59 + b * 11) / 100;
+}
+
+void xs_settings_defaults(XsSettings *s) {
+  s->show_seconds = 0;
+  s->date_mode = XS_DATE_DAY;
+  s->batt_corner = XS_CORNER_TR;
+  s->bt_corner = XS_CORNER_TL;
+  s->weather_corner = XS_CORNER_OFF;
+  s->temp_unit = XS_UNIT_C;
+  s->bg = 0xFFFFFF;
+  s->x_color = 0x000000;
+  s->sec_color = 0x000000;
+}
+
+void xs_settings_sanitize(XsSettings *s) {
+  s->show_seconds = s->show_seconds ? 1 : 0;
+  if (s->date_mode >= XS_DATE_MODE_COUNT) s->date_mode = XS_DATE_DAY;
+  if (s->batt_corner > XS_CORNER_BR) s->batt_corner = XS_CORNER_OFF;
+  if (s->bt_corner > XS_CORNER_BR) s->bt_corner = XS_CORNER_OFF;
+  if (s->weather_corner > XS_CORNER_BR) s->weather_corner = XS_CORNER_OFF;
+  if (s->temp_unit > XS_UNIT_F) s->temp_unit = XS_UNIT_C;
+  s->bg &= 0xFFFFFF;
+  s->x_color &= 0xFFFFFF;
+  s->sec_color &= 0xFFFFFF;
+
+#ifndef PBL_COLOR
+  bool dark = luma(s->bg) < 128;
+  s->bg = dark ? 0x000000 : 0xFFFFFF;
+  s->x_color = dark ? 0xFFFFFF : 0x000000;
+  s->sec_color = s->x_color;
+#endif
+}
+
+bool xs_settings_from_blob(XsSettings *s, const uint8_t *blob, size_t len) {
+  if (!blob || len != XS_BLOB_LEN || blob[0] != XS_BLOB_VERSION) return false;
+  s->show_seconds = blob[1];
+  s->date_mode = blob[2];
+  s->batt_corner = blob[3];
+  s->bt_corner = blob[4];
+  s->weather_corner = blob[5];
+  s->temp_unit = blob[6];
+  s->bg = ((uint32_t)blob[7] << 16) | ((uint32_t)blob[8] << 8) | blob[9];
+  s->x_color = ((uint32_t)blob[10] << 16) | ((uint32_t)blob[11] << 8) | blob[12];
+  s->sec_color = ((uint32_t)blob[13] << 16) | ((uint32_t)blob[14] << 8) | blob[15];
+  xs_settings_sanitize(s);
+  return true;
+}
+
+void xs_settings_to_blob(const XsSettings *s, uint8_t *blob) {
+  memset(blob, 0, XS_BLOB_LEN);
+  blob[0] = XS_BLOB_VERSION;
+  blob[1] = s->show_seconds ? 1 : 0;
+  blob[2] = s->date_mode;
+  blob[3] = s->batt_corner;
+  blob[4] = s->bt_corner;
+  blob[5] = s->weather_corner;
+  blob[6] = s->temp_unit;
+  blob[7] = (s->bg >> 16) & 0xFF;
+  blob[8] = (s->bg >> 8) & 0xFF;
+  blob[9] = s->bg & 0xFF;
+  blob[10] = (s->x_color >> 16) & 0xFF;
+  blob[11] = (s->x_color >> 8) & 0xFF;
+  blob[12] = s->x_color & 0xFF;
+  blob[13] = (s->sec_color >> 16) & 0xFF;
+  blob[14] = (s->sec_color >> 8) & 0xFF;
+  blob[15] = s->sec_color & 0xFF;
+}
+
+void xs_settings_load(void) {
+  xs_settings_defaults(&g_settings);
+  uint8_t blob[XS_BLOB_LEN];
+  if (persist_read_data(XS_PERSIST_SETTINGS, blob, XS_BLOB_LEN) == XS_BLOB_LEN) {
+    XsSettings loaded;
+    if (xs_settings_from_blob(&loaded, blob, XS_BLOB_LEN)) {
+      g_settings = loaded;
+    }
+  }
+  xs_settings_sanitize(&g_settings);
+}
+
+void xs_settings_save(void) {
+  uint8_t blob[XS_BLOB_LEN];
+  xs_settings_to_blob(&g_settings, blob);
+  persist_write_data(XS_PERSIST_SETTINGS, blob, XS_BLOB_LEN);
+}
+
+void xs_weather_load(void) {
+  uint8_t blob[8];
+  g_weather_valid = false;
+  if (persist_read_data(XS_PERSIST_WEATHER, blob, sizeof(blob)) == (int)sizeof(blob)) {
+    g_weather_temp_c = (int16_t)((uint16_t)blob[0] | ((uint16_t)blob[1] << 8));
+    g_weather_code = blob[2];
+    g_weather_at = (int32_t)((uint32_t)blob[4] | ((uint32_t)blob[5] << 8) |
+                             ((uint32_t)blob[6] << 16) | ((uint32_t)blob[7] << 24));
+    g_weather_valid = true;
+  }
+}
+
+void xs_weather_save(void) {
+  uint8_t blob[8];
+  uint16_t t = (uint16_t)g_weather_temp_c;
+  uint32_t at = (uint32_t)g_weather_at;
+  blob[0] = t & 0xFF;
+  blob[1] = (t >> 8) & 0xFF;
+  blob[2] = g_weather_code;
+  blob[3] = 0;
+  blob[4] = at & 0xFF;
+  blob[5] = (at >> 8) & 0xFF;
+  blob[6] = (at >> 16) & 0xFF;
+  blob[7] = (at >> 24) & 0xFF;
+  persist_write_data(XS_PERSIST_WEATHER, blob, sizeof(blob));
+}

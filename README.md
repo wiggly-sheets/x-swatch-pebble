@@ -1,0 +1,37 @@
+# X Swatch
+
+A modern rebuild of the classic Swatch X-Rated watchface for every Pebble: Classic and Steel
+(aplite), Pebble 2 (diorite), Pebble Time (basalt), Pebble Time Round (chalk), Pebble 2 Duo
+(flint), Pebble Time 2 (emery) and Pebble Round 2 (gabbro).
+
+The dial follows the 1987 X-Rated Swatch: white face, the big X to the rim, the "swatch /
+SWISS" logo, silver batons and a date at 3 o'clock. All settings live in the Pebble app's
+watchface settings page; there are no on-watch menus.
+
+## Settings
+
+- **Presets**: Classic (black X on white), Purple (purple X on white), Night (white on black).
+- **Colours**: background, X and seconds hand, from the 64 colours a Pebble can show. On
+  black-and-white watches this narrows to black or white and the X follows the background.
+- **Date**: off, day number (13), weekday + day (Tue 13), US (12/13/26) or EU (13/12/26).
+- **Seconds hand**: on or off. Off ticks once a minute to save battery.
+- **Indicators**: battery, Bluetooth and weather can each be placed in any corner or turned
+  off. Weather is the current temperature in °C or °F from Open-Meteo, located with the
+  phone's location when the face is shown; it refreshes about every 15 minutes.
+
+## Build
+
+```bash
+pebble build
+pebble install --emulator gabbro
+```
+
+Requires the Pebble SDK/toolchain matching the Core Devices Pebble app (SDK 4.44 here).
+
+## Layout
+
+- `src/c/face.c` - drawing for rectangular and round layouts.
+- `src/c/settings.c` - settings struct, 16-byte AppMessage/persist blob, weather cache.
+- `src/c/main.c` - window, tick subscription, battery/Bluetooth, AppMessage plumbing.
+- `src/pkjs/index.js` - stores settings, fetches weather, talks to the settings page.
+- `src/config/index.html` - the settings page shown by the Pebble app.
