@@ -480,9 +480,9 @@ typedef struct {
 static const IndSlot k_slots[7] = {
     {-102, 840},  // 0: top wedge, left of 12
     {102, 840},   // 1: top wedge, right of 12
-    {2880, 760},  // 2: left wedge, upper
-    {2650, 760},  // 3: left wedge, middle
-    {2420, 760},  // 4: left wedge, lower
+    {2910, 760},  // 2: left wedge, upper
+    {2700, 760},  // 3: left wedge, centre (9 o'clock, halfway down like the date)
+    {2490, 760},  // 4: left wedge, lower
     {660, 760},   // 5: right wedge, above the date window
     {1130, 760},  // 6: right wedge, below the date window
 };
@@ -596,6 +596,16 @@ static void draw_indicators_round(GContext *ctx, int cx, int cy, int R, bool lar
     if (chosen < 0) {
       chosen = k_any_slot[n % 7];
       slot_centre(&k_slots[chosen], cx, cy, R, &sx, &sy);
+    }
+    // Keep a wide box (battery percentage, weather with unit) inside the rim.
+    {
+      int halfw = box_w[id] / 2;
+      int lo = cx - (R - 3) + halfw;
+      int hi = cx + (R - 3) - halfw;
+      if (lo <= hi) {
+        if (sx < lo) sx = lo;
+        else if (sx > hi) sx = hi;
+      }
     }
     used[chosen] = true;
     px_[n] = sx;
