@@ -27,7 +27,7 @@ void xs_settings_defaults(XsSettings *s) {
   s->weather_icon = 0;
   s->batt_pct = XS_PCT_OFF;
   s->temp_show_unit = 0;
-  s->copyright = 0;
+  s->top_text = XS_TOP_OFF;
   s->bg = 0xFFFFFF;
   s->x_color = 0x000000;
   s->sec_color = 0xFF0000;
@@ -43,7 +43,7 @@ void xs_settings_sanitize(XsSettings *s) {
   s->weather_icon = s->weather_icon ? 1 : 0;
   if (s->batt_pct > XS_PCT_RIGHT) s->batt_pct = XS_PCT_OFF;
   s->temp_show_unit = s->temp_show_unit ? 1 : 0;
-  s->copyright = s->copyright ? 1 : 0;
+  if (s->top_text > XS_TOP_SWATCH) s->top_text = XS_TOP_OFF;
   s->bg &= 0xFFFFFF;
   s->x_color &= 0xFFFFFF;
   s->sec_color &= 0xFFFFFF;
@@ -72,7 +72,7 @@ bool xs_settings_from_blob(XsSettings *s, const uint8_t *blob, size_t len) {
   s->weather_icon = (len >= 17) ? blob[16] : 0;
   s->batt_pct = (len >= 18) ? (blob[17] & 7) : XS_PCT_OFF;
   s->temp_show_unit = (len >= 18) ? ((blob[17] >> 3) & 1) : 0;
-  s->copyright = (len >= 18) ? ((blob[17] >> 4) & 1) : 0;
+  s->top_text = (len >= 18) ? ((blob[17] >> 4) & 3) : XS_TOP_OFF;
   xs_settings_sanitize(s);
   return true;
 }
@@ -96,7 +96,7 @@ void xs_settings_to_blob(const XsSettings *s, uint8_t *blob) {
   blob[14] = (s->sec_color >> 8) & 0xFF;
   blob[15] = s->sec_color & 0xFF;
   blob[16] = s->weather_icon ? 1 : 0;
-  blob[17] = (s->batt_pct & 7) | (s->temp_show_unit ? 8 : 0) | (s->copyright ? 16 : 0);
+  blob[17] = (s->batt_pct & 7) | (s->temp_show_unit ? 8 : 0) | ((s->top_text & 3) << 4);
 }
 
 void xs_settings_load(void) {

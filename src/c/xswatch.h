@@ -31,6 +31,13 @@ enum {
   XS_UNIT_F = 1
 };
 
+// Optional inscription along the top of the dial.
+enum {
+  XS_TOP_OFF = 0,
+  XS_TOP_PEBBLE = 1,  // © PEBBLE 2027
+  XS_TOP_SWATCH = 2   // © 1987 SWATCH AG
+};
+
 // Battery percentage placement relative to the battery icon.
 enum {
   XS_PCT_OFF = 0,
@@ -50,7 +57,7 @@ typedef struct {
   uint8_t weather_icon;
   uint8_t batt_pct;
   uint8_t temp_show_unit;
-  uint8_t copyright;
+  uint8_t top_text;
   uint32_t bg;
   uint32_t x_color;
   uint32_t sec_color;

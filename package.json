@@ -225,6 +225,26 @@
           "type": "png",
           "name": "COPY_180_WHT",
           "file": "images/copy_180_wht.png"
+        },
+        {
+          "type": "png",
+          "name": "COPY87_260_BLK",
+          "file": "images/copy87_260_blk.png"
+        },
+        {
+          "type": "png",
+          "name": "COPY87_260_WHT",
+          "file": "images/copy87_260_wht.png"
+        },
+        {
+          "type": "png",
+          "name": "COPY87_180_BLK",
+          "file": "images/copy87_180_blk.png"
+        },
+        {
+          "type": "png",
+          "name": "COPY87_180_WHT",
+          "file": "images/copy87_180_wht.png"
         }
       ]
     },

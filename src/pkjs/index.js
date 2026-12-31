@@ -20,7 +20,7 @@ var DEFAULTS = {
   weatherIcon: false,
   battPct: 0,
   tempShowUnit: false,
-  copyright: false,
+  topText: 0,
   bg: '#FFFFFF',
   xColor: '#000000',
   secColor: '#FF0000'
@@ -72,8 +72,9 @@ function normalizeSettings(input) {
   s.battPct = clampInt(input.battPct, 0, 4, DEFAULTS.battPct);
   s.tempShowUnit = !!(input.tempShowUnit === true || input.tempShowUnit === 1 ||
                       input.tempShowUnit === '1' || input.tempShowUnit === 'true');
-  s.copyright = !!(input.copyright === true || input.copyright === 1 ||
-                   input.copyright === '1' || input.copyright === 'true');
+  var tt = input.topText;
+  if (tt === undefined && input.copyright !== undefined) tt = input.copyright ? 1 : 0;
+  s.topText = clampInt(tt === true ? 1 : (tt === false ? 0 : tt), 0, 2, 0);
   s.bg = normHex(input.bg, DEFAULTS.bg);
   s.xColor = normHex(input.xColor, DEFAULTS.xColor);
   s.secColor = normHex(input.secColor, DEFAULTS.secColor);
@@ -107,7 +108,7 @@ function encodeSettingsBlob(s) {
   return [1, s.showSeconds ? 1 : 0, s.dateMode, s.battCorner, s.btCorner, s.weatherCorner,
           s.tempUnit, bg[0], bg[1], bg[2], x[0], x[1], x[2], sec[0], sec[1], sec[2],
           s.weatherIcon ? 1 : 0,
-          (s.battPct & 7) | (s.tempShowUnit ? 8 : 0) | (s.copyright ? 16 : 0)];
+          (s.battPct & 7) | (s.tempShowUnit ? 8 : 0) | ((s.topText & 3) << 4)];
 }
 
 function sendSettingsToWatch(s) {

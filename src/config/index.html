@@ -251,9 +251,14 @@
   <section class="card">
     <h2>Top text</h2>
     <div class="row">
-      <label class="label" for="copyright">Copyright line<small>“© PEBBLE 2027” curved along the top</small></label>
-      <label class="switch"><input type="checkbox" id="copyright"><span class="slider"></span></label>
+      <label class="label" for="topText">Inscription along the top</label>
+      <select id="topText">
+        <option value="0">Off</option>
+        <option value="1">© PEBBLE 2027</option>
+        <option value="2">© 1987 SWATCH AG</option>
+      </select>
     </div>
+    <p class="hint">Set near the rim, inside the gap between the X arms on round watches.</p>
   </section>
 
   <section class="card">
@@ -372,7 +377,7 @@
 
   var DEFAULTS = {
     showSeconds: false, dateMode: 1, battCorner: 2, btCorner: 1, weatherCorner: 0,
-    tempUnit: 0, weatherIcon: false, battPct: 0, tempShowUnit: false, copyright: false,
+    tempUnit: 0, weatherIcon: false, battPct: 0, tempShowUnit: false, topText: 0,
     bg: '#FFFFFF', xColor: '#000000', secColor: '#FF0000'
   };
   var PRESETS = {
@@ -433,8 +438,9 @@
     s.battPct = clampInt(input.battPct, 0, 4, DEFAULTS.battPct);
     s.tempShowUnit = !!(input.tempShowUnit === true || input.tempShowUnit === 1 ||
                         input.tempShowUnit === '1' || input.tempShowUnit === 'true');
-    s.copyright = !!(input.copyright === true || input.copyright === 1 ||
-                     input.copyright === '1' || input.copyright === 'true');
+    var tt = input.topText;
+    if (tt === undefined && input.copyright !== undefined) tt = input.copyright ? 1 : 0;
+    s.topText = clampInt(tt === true ? 1 : (tt === false ? 0 : tt), 0, 2, 0);
     s.bg = normHex(input.bg, DEFAULTS.bg);
     s.xColor = normHex(input.xColor, DEFAULTS.xColor);
     s.secColor = normHex(input.secColor, DEFAULTS.secColor);
@@ -451,14 +457,14 @@
   var dateHint = $('dateHint');
   var selects = {
     dateMode: $('dateMode'), battCorner: $('battCorner'), btCorner: $('btCorner'),
-    weatherCorner: $('weatherCorner'), tempUnit: $('tempUnit'), battPct: $('battPct')
+    weatherCorner: $('weatherCorner'), tempUnit: $('tempUnit'), battPct: $('battPct'),
+    topText: $('topText')
   };
   var showSecondsEl = $('showSeconds');
   var invertRow = $('invertRow');
   var invertBgEl = $('invertBg');
   var weatherIconEl = $('weatherIcon');
   var tempShowUnitEl = $('tempShowUnit');
-  var copyrightEl = $('copyright');
 
   function setStatus(text, cls) {
     if (statusTimer) { clearTimeout(statusTimer); statusTimer = 0; }
@@ -520,8 +526,15 @@
     $('pvX2').setAttribute('fill', settings.xColor);
     $('pvSwatch').setAttribute('fill', ink);
     $('pvSwiss').setAttribute('fill', ink);
+    var topLabel = settings.topText === 2 ? '© 1987 SWATCH AG' : '© PEBBLE 2027';
     $('pvCopy').setAttribute('fill', ink);
-    $('pvCopy').style.display = settings.copyright ? '' : 'none';
+    $('pvCopy').setAttribute('font-size', settings.topText === 2 ? '4.1' : '4.8');
+    $('pvCopy').setAttribute('letter-spacing', settings.topText === 2 ? '0.25' : '0.75');
+    $('pvCopy').style.display = settings.topText ? '' : 'none';
+    try {
+      var tpEl = document.querySelector('#pvCopy textPath');
+      if (tpEl) tpEl.textContent = topLabel;
+    } catch (e) {}
 
     // Date window at 3 o'clock, sized to the chosen format.
     var now = new Date();
@@ -584,7 +597,7 @@
         for (var k = 0; k < cand.length; k++) {
           var sl = cand[k];
           if (used[sl]) continue;
-          if ((sl === 0 || sl === 1) && (settings.copyright || items[n].kind === 'weather')) continue;
+          if ((sl === 0 || sl === 1) && (settings.topText || items[n].kind === 'weather')) continue;
           var rad = SLOTS[sl][0] * Math.PI / 180;
           var rr = SLOTS[sl][1] * 76;
           var tx = 80 + Math.sin(rad) * rr;
@@ -683,7 +696,6 @@
     showSecondsEl.checked = !!settings.showSeconds;
     weatherIconEl.checked = !!settings.weatherIcon;
     tempShowUnitEl.checked = !!settings.tempShowUnit;
-    copyrightEl.checked = !!settings.copyright;
 
     var hints = {
       0: 'No date shown.',
@@ -775,7 +787,7 @@
 
   Object.keys(selects).forEach(function (key) {
     selects[key].addEventListener('change', function () {
-      var max = key === 'tempUnit' ? 1 : ((key === 'dateMode' || key === 'battPct') ? 4 : 5);
+      var max = key === 'tempUnit' ? 1 : (key === 'topText' ? 2 : ((key === 'dateMode' || key === 'battPct') ? 4 : 5));
       settings[key] = clampInt(selects[key].value, 0, max, DEFAULTS[key]);
       markDirty();
     });
@@ -793,11 +805,6 @@
 
   tempShowUnitEl.addEventListener('change', function () {
     settings.tempShowUnit = !!tempShowUnitEl.checked;
-    markDirty();
-  });
-
-  copyrightEl.addEventListener('change', function () {
-    settings.copyright = !!copyrightEl.checked;
     markDirty();
   });
 

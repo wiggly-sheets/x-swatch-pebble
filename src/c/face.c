@@ -150,15 +150,24 @@ static void format_temp(char *buf, size_t n) {
   }
 }
 
-// Optional copyright line along the top of the dial: "© PEBBLE 2027".
-// On round faces it is a curved bitmap (see tools/README.md); on rectangular faces it is a
-// straight line of text centred along the top edge.
+// Optional inscription along the top of the dial. On round faces these are curved
+// bitmaps (see tools/make_copy_text.py); on rectangular faces a straight line of text
+// centred along the top edge.
 #if defined(PBL_ROUND)
-static void draw_copyright_round(GContext *ctx, int cx, int cy, int R, GColor ink) {
+static void draw_top_text_round(GContext *ctx, int cx, int cy, int R, GColor ink) {
+  uint8_t mode = g_settings.top_text;
+  if (mode == XS_TOP_OFF) return;
   bool white = gcolor_equal(ink, GColorWhite);
   bool large = R >= 110;
-  uint32_t rid = large ? (white ? RESOURCE_ID_COPY_260_WHT : RESOURCE_ID_COPY_260_BLK)
-                       : (white ? RESOURCE_ID_COPY_180_WHT : RESOURCE_ID_COPY_180_BLK);
+  bool swatch = (mode == XS_TOP_SWATCH);
+  uint32_t rid;
+  if (swatch) {
+    rid = large ? (white ? RESOURCE_ID_COPY87_260_WHT : RESOURCE_ID_COPY87_260_BLK)
+                : (white ? RESOURCE_ID_COPY87_180_WHT : RESOURCE_ID_COPY87_180_BLK);
+  } else {
+    rid = large ? (white ? RESOURCE_ID_COPY_260_WHT : RESOURCE_ID_COPY_260_BLK)
+                : (white ? RESOURCE_ID_COPY_180_WHT : RESOURCE_ID_COPY_180_BLK);
+  }
   GBitmap *bmp = gbitmap_create_with_resource(rid);
   if (!bmp) return;
   graphics_context_set_compositing_mode(ctx, GCompOpSet);
@@ -167,8 +176,15 @@ static void draw_copyright_round(GContext *ctx, int cx, int cy, int R, GColor in
   gbitmap_destroy(bmp);
 }
 #else
-static void draw_copyright_rect(GContext *ctx, int cx, int cy, GColor ink) {
-  const char *text = "\xC2\xA9 PEBBLE 2027";
+static const char *top_text_string(void) {
+  if (g_settings.top_text == XS_TOP_SWATCH) return "\xC2\xA9 1987 SWATCH AG";
+  if (g_settings.top_text == XS_TOP_PEBBLE) return "\xC2\xA9 PEBBLE 2027";
+  return "";
+}
+
+static void draw_top_text_rect(GContext *ctx, int cx, int cy, GColor ink) {
+  const char *text = top_text_string();
+  if (!text[0]) return;
   GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_09);
   GSize ts = measure_text(text, font);
   draw_ink_text_centred_y(ctx, text, font, ink, cx - ts.w / 2, cy, ts.w + 4, GTextAlignmentLeft,
@@ -568,7 +584,7 @@ static void draw_indicators_round(GContext *ctx, int cx, int cy, int R, bool lar
         int s = (pass == 0) ? k_corner_slots[corners[id]][k] : k_any_slot[k];
         if (s < 0 || used[s]) continue;
         if (s == 0 || s == 1) {  // top wedge: left free for the copyright arc when shown
-          if (g_settings.copyright || id == 2 || !circle_sized) continue;
+          if (g_settings.top_text != XS_TOP_OFF || id == 2 || !circle_sized) continue;
         }
         if (s == 4 && box_w[id] > R * 48 / 100) continue;   // near an X arm or rim: keep wide boxes out
         if ((s == 5 || s == 6) && box_w[id] > R * 52 / 100) continue;
@@ -681,7 +697,7 @@ static void draw_round(GContext *ctx, GRect bounds, const struct tm *now, bool b
   graphics_fill_rect(ctx, bounds, 0, GCornerNone);
 
   draw_x_round(ctx, cx, cy, R);
-  if (g_settings.copyright) draw_copyright_round(ctx, cx, cy, R, ink);
+  if (g_settings.top_text != XS_TOP_OFF) draw_top_text_round(ctx, cx, cy, R, ink);
   draw_wordmark_round(ctx, cx, cy, R, large, ink);
   draw_date_round(ctx, now, cx, cy, R, large);
   draw_indicators_round(ctx, cx, cy, R, large, bt_connected, battery_percent);
@@ -855,9 +871,9 @@ static void draw_indicators_rect(GContext *ctx, int w, int h, int ox, int oy, in
   int bot_row1 = oy + (161 * s1000 + 500) / 1000;
   int top_row1 = oy + (21 * s1000 + 500) / 1000;
   int text_l = 0, text_r = 0;
-  if (g_settings.copyright) {
+  if (g_settings.top_text != XS_TOP_OFF) {
     GFont tfont = fonts_get_system_font(FONT_KEY_GOTHIC_09);
-    GSize tsz = measure_text("\xC2\xA9 PEBBLE 2027", tfont);
+    GSize tsz = measure_text(top_text_string(), tfont);
     int tcx = ox + (72 * s1000 + 500) / 1000;
     text_l = tcx - tsz.w / 2 - 4;
     text_r = tcx + tsz.w / 2 + 4;
@@ -903,7 +919,7 @@ static void draw_indicators_rect(GContext *ctx, int w, int h, int ox, int oy, in
       total_full += widths[i] + (i ? gap : 0);
       total_comp += cwidths[i] + (i ? gap : 0);
     }
-    bool has_boundary = !is_top || g_settings.copyright != 0;
+    bool has_boundary = !is_top || g_settings.top_text != XS_TOP_OFF;
     int boundary = is_left ? keep_left : keep_right;
     if (is_top) boundary = is_left ? text_l : text_r;
     bool compact_group = false;
@@ -1089,8 +1105,8 @@ static void draw_rect(GContext *ctx, GRect bounds, const struct tm *now, bool bt
   fill_poly4(ctx, bar_a);
   fill_poly4(ctx, bar_b);
 
-  if (g_settings.copyright) {
-    draw_copyright_rect(ctx, bounds.origin.x + w / 2, oy + (11 * s1000 + 500) / 1000, ink);
+  if (g_settings.top_text != XS_TOP_OFF) {
+    draw_top_text_rect(ctx, bounds.origin.x + w / 2, oy + (11 * s1000 + 500) / 1000, ink);
   }
   draw_wordmark_rect(ctx, ox, oy, s1000, ink);
   draw_date_rect(ctx, now, ox, oy, s1000);

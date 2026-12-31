@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Generate the curved "© PEBBLE 2027" top line for the round dials.
+"""Generate the curved top inscriptions for the round dials.
 
-Writes resources/images/copy_260_{BLK,WHT}.png (gabbro) and copy_180_{BLK,WHT}.png
-(chalk). The text sits close to the rim, inside the white top wedge between the X arms.
+Two variants, each rendered at 260 px (gabbro) and 180 px (chalk) in black and white:
+  copy_260_*.png / copy_180_*.png   -> "© PEBBLE 2027"
+  copy87_260_*.png / copy87_180_*.png -> "© 1987 SWATCH AG"
+The text sits close to the rim, inside the white top wedge between the X arms.
 Requires Pillow and macOS Arial Bold.
 """
 import math
 import os
 from PIL import Image, ImageDraw, ImageFont
 
-TEXT = "\u00a9 PEBBLE 2027"
+VARIANTS = (("copy", "© PEBBLE 2027"), ("copy87", "© 1987 SWATCH AG"))
 FONT_CANDIDATES = [
     "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
     "/System/Library/Fonts/Supplemental/Arial.ttf",
@@ -18,7 +20,7 @@ FONT_CANDIDATES = [
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "resources", "images")
 
 
-def render(R, colour, out_name):
+def render(R, colour, out_name, text):
     N = R * 2
     S = 4
     W = N * S
@@ -31,20 +33,21 @@ def render(R, colour, out_name):
     font_path = next(p for p in FONT_CANDIDATES if os.path.exists(p))
     size = 0.070 * R * S
     probe = ImageDraw.Draw(Image.new("RGBA", (4, 4)))
-    for _ in range(12):
+    chars = list(text)
+    for _ in range(30):
         font = ImageFont.truetype(font_path, max(6, int(round(size))))
-        widths = [probe.textlength(ch, font=font) for ch in TEXT]
-        spacing = (arc_avail * 0.88 - sum(widths)) / len(widths)
-        if spacing >= 0.35 * S:
+        widths = [probe.textlength(ch, font=font) for ch in chars]
+        spacing = (arc_avail * 0.90 - sum(widths)) / len(chars)
+        if spacing >= 0.18 * S:
             break
-        size *= 0.93
-    spacing = max(spacing, 0.2 * S)
-    total = sum(widths) + spacing * len(TEXT)
+        size *= 0.94
+    spacing = max(spacing, 0.15 * S)
+    total = sum(widths) + spacing * len(chars)
     pos = -total / 2 + spacing / 2
     rgb = tuple(int(colour[i:i + 2], 16) for i in (1, 3, 5))
     layer = Image.new("RGBA", (W, W), (0, 0, 0, 0))
     pad = int(size * 2)
-    for ch, adv in zip(TEXT, widths):
+    for ch, adv in zip(chars, widths):
         theta = (pos + adv / 2) / r
         g = Image.new("RGBA", (int(adv) + 2 * pad, int(size) + 2 * pad), (0, 0, 0, 0))
         gd = ImageDraw.Draw(g)
@@ -65,9 +68,10 @@ def render(R, colour, out_name):
 
 
 def main():
-    for R, tag in ((130, "260"), (90, "180")):
-        render(R, "#000000", "copy_%s_BLK.png" % tag)
-        render(R, "#FFFFFF", "copy_%s_WHT.png" % tag)
+    for prefix, text in VARIANTS:
+        for R, tag in ((130, "260"), (90, "180")):
+            render(R, "#000000", "%s_%s_BLK.png" % (prefix, tag), text)
+            render(R, "#FFFFFF", "%s_%s_WHT.png" % (prefix, tag), text)
 
 
 if __name__ == "__main__":
