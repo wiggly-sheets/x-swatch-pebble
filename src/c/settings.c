@@ -8,12 +8,14 @@ int16_t g_weather_temp_c = 0;
 uint8_t g_weather_code = 0;
 int32_t g_weather_at = 0;
 
+#ifndef PBL_COLOR
 static uint32_t luma(uint32_t rgb) {
   uint32_t r = (rgb >> 16) & 0xFF;
   uint32_t g = (rgb >> 8) & 0xFF;
   uint32_t b = rgb & 0xFF;
   return (r * 30 + g * 59 + b * 11) / 100;
 }
+#endif
 
 void xs_settings_defaults(XsSettings *s) {
   s->show_seconds = 0;
@@ -22,6 +24,7 @@ void xs_settings_defaults(XsSettings *s) {
   s->bt_corner = XS_CORNER_TL;
   s->weather_corner = XS_CORNER_OFF;
   s->temp_unit = XS_UNIT_C;
+  s->weather_icon = 0;
   s->bg = 0xFFFFFF;
   s->x_color = 0x000000;
   s->sec_color = 0x000000;
@@ -34,6 +37,7 @@ void xs_settings_sanitize(XsSettings *s) {
   if (s->bt_corner > XS_CORNER_BR) s->bt_corner = XS_CORNER_OFF;
   if (s->weather_corner > XS_CORNER_BR) s->weather_corner = XS_CORNER_OFF;
   if (s->temp_unit > XS_UNIT_F) s->temp_unit = XS_UNIT_C;
+  s->weather_icon = s->weather_icon ? 1 : 0;
   s->bg &= 0xFFFFFF;
   s->x_color &= 0xFFFFFF;
   s->sec_color &= 0xFFFFFF;
@@ -47,7 +51,9 @@ void xs_settings_sanitize(XsSettings *s) {
 }
 
 bool xs_settings_from_blob(XsSettings *s, const uint8_t *blob, size_t len) {
-  if (!blob || len != XS_BLOB_LEN || blob[0] != XS_BLOB_VERSION) return false;
+  // 16-byte blobs are the older layout without the weather symbol flag.
+  if (!blob || blob[0] != XS_BLOB_VERSION) return false;
+  if (len != XS_BLOB_LEN && len != XS_BLOB_LEN - 1) return false;
   s->show_seconds = blob[1];
   s->date_mode = blob[2];
   s->batt_corner = blob[3];
@@ -57,6 +63,7 @@ bool xs_settings_from_blob(XsSettings *s, const uint8_t *blob, size_t len) {
   s->bg = ((uint32_t)blob[7] << 16) | ((uint32_t)blob[8] << 8) | blob[9];
   s->x_color = ((uint32_t)blob[10] << 16) | ((uint32_t)blob[11] << 8) | blob[12];
   s->sec_color = ((uint32_t)blob[13] << 16) | ((uint32_t)blob[14] << 8) | blob[15];
+  s->weather_icon = (len >= XS_BLOB_LEN) ? blob[16] : 0;
   xs_settings_sanitize(s);
   return true;
 }
@@ -79,14 +86,16 @@ void xs_settings_to_blob(const XsSettings *s, uint8_t *blob) {
   blob[13] = (s->sec_color >> 16) & 0xFF;
   blob[14] = (s->sec_color >> 8) & 0xFF;
   blob[15] = s->sec_color & 0xFF;
+  blob[16] = s->weather_icon ? 1 : 0;
 }
 
 void xs_settings_load(void) {
   xs_settings_defaults(&g_settings);
   uint8_t blob[XS_BLOB_LEN];
-  if (persist_read_data(XS_PERSIST_SETTINGS, blob, XS_BLOB_LEN) == XS_BLOB_LEN) {
+  int n = persist_read_data(XS_PERSIST_SETTINGS, blob, XS_BLOB_LEN);
+  if (n == XS_BLOB_LEN || n == XS_BLOB_LEN - 1) {
     XsSettings loaded;
-    if (xs_settings_from_blob(&loaded, blob, XS_BLOB_LEN)) {
+    if (xs_settings_from_blob(&loaded, blob, (size_t)n)) {
       g_settings = loaded;
     }
   }

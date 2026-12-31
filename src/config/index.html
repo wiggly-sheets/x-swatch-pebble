@@ -82,7 +82,7 @@
     display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px;
     padding: 4px 0 12px; border-top: 1px solid var(--line);
   }
-  .palette[hidden] { display: none; }
+  [hidden] { display: none !important; }
   .palette.bw { grid-template-columns: repeat(2, 64px); }
   .pal {
     aspect-ratio: 1 / 1; border-radius: 7px; border: 1px solid rgba(0,0,0,0.14);
@@ -157,26 +157,27 @@
         <circle id="pvDial" cx="80" cy="80" r="76" fill="#ffffff"/>
         <g clip-path="url(#dialClip)">
           <g clip-path="url(#bandClip)">
-            <rect id="pvX1" x="62.5" y="-50" width="35" height="260" fill="#000000" transform="rotate(34 80 80)"/>
-            <rect id="pvX2" x="62.5" y="-50" width="35" height="260" fill="#000000" transform="rotate(-34 80 80)"/>
+            <rect id="pvX1" x="62.5" y="-50" width="35" height="260" fill="#000000" transform="rotate(32.5 80 80)"/>
+            <rect id="pvX2" x="62.5" y="-50" width="35" height="260" fill="#000000" transform="rotate(-32.5 80 80)"/>
           </g>
         </g>
-        <text id="pvSwatch" x="80" y="143.5" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="800" font-size="10" letter-spacing="-0.2">swatch</text>
-        <text id="pvSwiss" x="80" y="148" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="4" letter-spacing="0.5">SWISS</text>
+        <text id="pvSwatch" x="80" y="142.3" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="9.6" letter-spacing="-0.15">swatch</text>
+        <text id="pvSwiss" x="80" y="147.3" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="3.8" letter-spacing="0.55">SWISS</text>
         <g id="pvDate">
-          <rect id="pvDateBox" x="119" y="74" width="16" height="12" rx="2.4" fill="#ffffff" stroke="#555555" stroke-width="0.7"/>
-          <text id="pvDateText" x="127" y="80" dy="0.36em" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="8.5" fill="#000000">31</text>
+          <rect id="pvDateBox" x="120" y="75" width="14" height="10" rx="2" fill="#ffffff" stroke="#555555" stroke-width="0.65"/>
+          <text id="pvDateText" x="127" y="80" dy="0.36em" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="7.2" fill="#000000">31</text>
         </g>
         <g id="pvIndicators"></g>
-        <g id="pvHands" stroke="#555555" stroke-width="0.8" fill="#aaaaaa">
-          <rect id="pvHour" x="77.2" y="22.3" width="5.6" height="63.7" rx="1.2" transform="rotate(305 80 80)"/>
-          <rect id="pvMinute" x="77.7" y="10.2" width="4.6" height="75.8" rx="1" transform="rotate(60 80 80)"/>
+        <g id="pvHands" stroke="#555555" stroke-width="0.7" fill="#aaaaaa">
+          <rect id="pvHour" x="78.2" y="28.3" width="3.6" height="57.7" rx="1" transform="rotate(305 80 80)"/>
+          <rect id="pvMinute" x="78.7" y="16.2" width="2.6" height="69.8" rx="0.8" transform="rotate(60 80 80)"/>
         </g>
         <g id="pvSeconds">
           <line x1="80" y1="101.3" x2="80" y2="88.5" stroke="#000000" stroke-width="3"/>
           <line x1="80" y1="88.5" x2="80" y2="11.6" stroke="#000000" stroke-width="1.3"/>
         </g>
         <circle id="pvHub" cx="80" cy="80" r="5.7" fill="#aaaaaa" stroke="#555555" stroke-width="0.8"/>
+        <circle cx="80" cy="80" r="2.8" fill="none" stroke="#555555" stroke-width="0.6"/>
       </svg>
     </div>
   </header>
@@ -194,6 +195,10 @@
 
   <section class="card">
     <h2>Colours</h2>
+    <div class="row" id="invertRow" hidden>
+      <label class="label" for="invertBg">Inverse mode<small>Black background, white X and icons</small></label>
+      <label class="switch"><input type="checkbox" id="invertBg"><span class="slider"></span></label>
+    </div>
     <div class="row colour-row">
       <span class="label">Background</span>
       <button type="button" class="swatch-btn" data-colour="bg" aria-label="Choose background colour">
@@ -274,6 +279,10 @@
       </select>
     </div>
     <div class="row">
+      <label class="label" for="weatherIcon">Weather symbol<small>Sun, cloud, rain… beside the temperature</small></label>
+      <label class="switch"><input type="checkbox" id="weatherIcon"><span class="slider"></span></label>
+    </div>
+    <div class="row">
       <label class="label" for="tempUnit">Temperature</label>
       <select id="tempUnit">
         <option value="0">°C</option>
@@ -336,7 +345,7 @@
 
   var DEFAULTS = {
     showSeconds: false, dateMode: 1, battCorner: 2, btCorner: 1, weatherCorner: 0,
-    tempUnit: 0, bg: '#FFFFFF', xColor: '#000000', secColor: '#000000'
+    tempUnit: 0, weatherIcon: false, bg: '#FFFFFF', xColor: '#000000', secColor: '#000000'
   };
   var PRESETS = {
     classic: { bg: '#FFFFFF', xColor: '#000000', secColor: '#000000' },
@@ -390,6 +399,8 @@
     s.btCorner = clampInt(input.btCorner, 0, 4, DEFAULTS.btCorner);
     s.weatherCorner = clampInt(input.weatherCorner, 0, 4, DEFAULTS.weatherCorner);
     s.tempUnit = clampInt(input.tempUnit, 0, 1, DEFAULTS.tempUnit);
+    s.weatherIcon = !!(input.weatherIcon === true || input.weatherIcon === 1 ||
+                       input.weatherIcon === '1' || input.weatherIcon === 'true');
     s.bg = normHex(input.bg, DEFAULTS.bg);
     s.xColor = normHex(input.xColor, DEFAULTS.xColor);
     s.secColor = normHex(input.secColor, DEFAULTS.secColor);
@@ -409,6 +420,9 @@
     weatherCorner: $('weatherCorner'), tempUnit: $('tempUnit')
   };
   var showSecondsEl = $('showSeconds');
+  var invertRow = $('invertRow');
+  var invertBgEl = $('invertBg');
+  var weatherIconEl = $('weatherIcon');
 
   function setStatus(text, cls) {
     if (statusTimer) { clearTimeout(statusTimer); statusTimer = 0; }
@@ -487,9 +501,9 @@
       dateG.style.display = 'none';
     } else {
       dateG.style.display = '';
-      var tw = text.length * 4.9;
-      var bw = Math.max(14, tw + 7);
-      var anchor = 80 + 0.615 * 76;
+      var tw = text.length * 4.1;
+      var bw = Math.max(12, tw + 6);
+      var anchor = 80 + 0.62 * 76;
       var x = anchor - bw / 2;
       if (x + bw > 153) x = 153 - bw;
       if (x < 80 + 0.22 * 76) x = 80 + 0.22 * 76;
@@ -519,7 +533,8 @@
       var ax = 80 + Math.sin(deg) * r0;
       var ay = 80 - Math.cos(deg) * r0;
       var tx = Math.cos(deg), ty = Math.sin(deg);
-      var widths = items.map(function (it) { return it === 'weather' ? 19 : 14; });
+      var wxW = settings.weatherIcon ? 30 : 19;
+      var widths = items.map(function (it) { return it === 'weather' ? wxW : 14; });
       var total = widths.reduce(function (a, b) { return a + b; }, 0) + 2 * (items.length - 1);
       var pos = -total / 2;
       for (var k = 0; k < items.length; k++) {
@@ -545,8 +560,20 @@
             '<rect x="' + (cx + 4.1).toFixed(1) + '" y="' + (cy - 1.1).toFixed(1) + '" width="1.3" height="2.2" rx="0.5" fill="' + ink + '"/>' +
             '<rect x="' + (cx - 4).toFixed(1) + '" y="' + (cy - 1.6).toFixed(1) + '" width="4.6" height="3.2" rx="0.6" fill="' + ink + '"/>';
         } else {
-          inds += '<rect x="' + (cx - w / 2).toFixed(1) + '" y="' + (cy - 7).toFixed(1) + '" width="' + w + '" height="14" rx="7" fill="' + bg + '"/>' +
-            '<text x="' + cx.toFixed(1) + '" y="' + cy.toFixed(1) + '" dy="0.36em" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="6.6" fill="' + ink + '">21°</text>';
+          inds += '<rect x="' + (cx - w / 2).toFixed(1) + '" y="' + (cy - 7).toFixed(1) + '" width="' + w + '" height="14" rx="7" fill="' + bg + '"/>';
+          if (settings.weatherIcon) {
+            var sx = cx - w / 2 + 7.2, sy = cy;
+            inds += '<circle cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="2.1" fill="' + ink + '"/>';
+            for (var ray = 0; ray < 8; ray++) {
+              var ra = ray * Math.PI / 4;
+              inds += '<line x1="' + (sx + Math.cos(ra) * 3.2).toFixed(1) + '" y1="' + (sy + Math.sin(ra) * 3.2).toFixed(1) +
+                '" x2="' + (sx + Math.cos(ra) * 4.4).toFixed(1) + '" y2="' + (sy + Math.sin(ra) * 4.4).toFixed(1) +
+                '" stroke="' + ink + '" stroke-width="0.9" stroke-linecap="round"/>';
+            }
+            inds += '<text x="' + (sx + 10.5).toFixed(1) + '" y="' + cy.toFixed(1) + '" dy="0.36em" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="6.6" fill="' + ink + '">21°</text>';
+          } else {
+            inds += '<text x="' + cx.toFixed(1) + '" y="' + cy.toFixed(1) + '" dy="0.36em" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="6.6" fill="' + ink + '">21°</text>';
+          }
         }
       }
     }
@@ -555,9 +582,16 @@
 
   function render() {
     bwNote.hidden = isColorWatch;
+    invertRow.hidden = isColorWatch;
+    invertBgEl.checked = luma(settings.bg) < 128;
+    document.querySelectorAll('.colour-row').forEach(function (row) { row.hidden = !isColorWatch; });
+    if (!isColorWatch) {
+      document.querySelectorAll('.palette').forEach(function (p) { p.hidden = true; });
+      closePalettes(null);
+    }
     colourHint.textContent = isColorWatch
       ? 'Pick from the 64 colours the watch can show.'
-      : 'Black and white only on this watch. Choosing a black background flips the X and seconds hand to white.';
+      : 'Black and white watches can’t show colours. Turn on inverse mode for a black face with a white X, white icons and a white seconds hand.';
     document.querySelectorAll('.swatch-btn').forEach(function (btn) {
       if (!isColorWatch && btn.getAttribute('data-colour') !== 'bg') btn.disabled = true;
       else btn.disabled = false;
@@ -566,6 +600,7 @@
       if (selects.hasOwnProperty(k)) selects[k].value = String(settings[k]);
     }
     showSecondsEl.checked = !!settings.showSeconds;
+    weatherIconEl.checked = !!settings.weatherIcon;
 
     var hints = {
       0: 'No date shown.',
@@ -664,6 +699,17 @@
 
   showSecondsEl.addEventListener('change', function () {
     settings.showSeconds = !!showSecondsEl.checked;
+    markDirty();
+  });
+
+  weatherIconEl.addEventListener('change', function () {
+    settings.weatherIcon = !!weatherIconEl.checked;
+    markDirty();
+  });
+
+  invertBgEl.addEventListener('change', function () {
+    settings.bg = invertBgEl.checked ? '#000000' : '#FFFFFF';
+    if (!isColorWatch) enforceBW(settings);
     markDirty();
   });
 

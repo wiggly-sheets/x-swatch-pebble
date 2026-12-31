@@ -4,7 +4,7 @@
 
 #define XS_PERSIST_SETTINGS 1
 #define XS_PERSIST_WEATHER 2
-#define XS_BLOB_LEN 16
+#define XS_BLOB_LEN 17
 #define XS_BLOB_VERSION 1
 #define XS_WEATHER_STALE_SEC (20 * 60)
 
@@ -37,6 +37,7 @@ typedef struct {
   uint8_t bt_corner;
   uint8_t weather_corner;
   uint8_t temp_unit;
+  uint8_t weather_icon;
   uint32_t bg;
   uint32_t x_color;
   uint32_t sec_color;
