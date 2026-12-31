@@ -213,9 +213,8 @@ static int32_t second_angle(const struct tm *t) {
 static void draw_battery_icon(GContext *ctx, int x, int y, int w, int h, int pct, GColor ink) {
   if (pct < 0) pct = 0;
   if (pct > 100) pct = 100;
-  int nub_gap = (w >= 16) ? 2 : 1;
   int nub_w = (w >= 16) ? 3 : 2;
-  int body_w = w - nub_w - nub_gap;
+  int body_w = w - nub_w;
   if (body_w < 4) body_w = 4;
   int nub_h = h / 2;
   if (nub_h < 2) nub_h = 2;
@@ -228,9 +227,8 @@ static void draw_battery_icon(GContext *ctx, int x, int y, int w, int h, int pct
   graphics_context_set_fill_color(ctx, ink);
   GRect body = GRect(x, y, body_w, h);
   graphics_draw_round_rect(ctx, body, radius);
-  // Terminal nub on the right.
-  graphics_fill_rect(ctx, GRect(x + body_w + nub_gap, y + (h - nub_h) / 2, nub_w, nub_h),
-                     nub_w / 2, GCornersAll);
+  // Terminal nub on the right, flush against the body so it never looks detached.
+  graphics_fill_rect(ctx, GRect(x + body_w, y + (h - nub_h) / 2, nub_w, nub_h), 0, GCornerNone);
   // Charge level.
   int inset = (h >= 13) ? 2 : 1;
   int inner_w = body_w - 2 * inset;
