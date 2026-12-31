@@ -205,6 +205,26 @@
           "type": "png",
           "name": "WX_THUNDER_22_WHT",
           "file": "images/wx/wx_thunder_22_wht.png"
+        },
+        {
+          "type": "png",
+          "name": "COPY_260_BLK",
+          "file": "images/copy_260_blk.png"
+        },
+        {
+          "type": "png",
+          "name": "COPY_260_WHT",
+          "file": "images/copy_260_wht.png"
+        },
+        {
+          "type": "png",
+          "name": "COPY_180_BLK",
+          "file": "images/copy_180_blk.png"
+        },
+        {
+          "type": "png",
+          "name": "COPY_180_WHT",
+          "file": "images/copy_180_wht.png"
         }
       ]
     },

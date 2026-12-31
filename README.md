@@ -10,14 +10,20 @@ watchface settings page; there are no on-watch menus.
 
 ## Settings
 
-- **Presets**: Classic (black X on white), Purple (purple X on white), Night (white on black).
+- **Presets**: Classic (black X on white, red seconds hand), Purple (purple X on white,
+  red seconds hand), Night (white on black, white seconds hand). White hands with a black
+  outline on every model; the default settings show battery, Bluetooth and date only.
 - **Colours**: background, X and seconds hand, from the 64 colours a Pebble can show. On
   black-and-white watches this becomes an **Inverse mode** switch that flips the face from
   black-on-white to white-on-black; the X, logo, date, hands and indicators all invert.
 - **Date**: off, day number (13), weekday + day (Tue 13), US (12/13/26) or EU (13/12/26).
 - **Seconds hand**: on or off. Off ticks once a minute to save battery.
+- **Battery percentage**: optionally shown above, below, left or right of the battery icon.
+- **Top text**: an optional "© PEBBLE 2027" line curved along the top of round dials and
+  straight along the top edge of rectangular ones.
 - **Indicators**: battery, Bluetooth and weather can each be placed in any corner, on the
-  left side (9 o'clock), or turned off. Weather is the current temperature in °C or °F from Open-Meteo, located with the
+  left side (9 o'clock), or turned off. The weather reading can show its unit (e.g. 21°C)
+  or just degrees, and can carry a condition icon. Weather is the current temperature in °C or °F from Open-Meteo, located with the
   phone's location when the face is shown; it refreshes about every 15 minutes. A weather
   symbol (sun, cloud, rain, snow, fog, thunder) can optionally sit beside the temperature;
   the symbols are Lucide icons rasterised to 16/22 px bitmaps in resources/images/wx/.

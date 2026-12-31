@@ -4,7 +4,7 @@
 
 #define XS_PERSIST_SETTINGS 1
 #define XS_PERSIST_WEATHER 2
-#define XS_BLOB_LEN 17
+#define XS_BLOB_LEN 18
 #define XS_BLOB_VERSION 1
 #define XS_WEATHER_STALE_SEC (20 * 60)
 
@@ -31,6 +31,15 @@ enum {
   XS_UNIT_F = 1
 };
 
+// Battery percentage placement relative to the battery icon.
+enum {
+  XS_PCT_OFF = 0,
+  XS_PCT_ABOVE = 1,
+  XS_PCT_BELOW = 2,
+  XS_PCT_LEFT = 3,
+  XS_PCT_RIGHT = 4
+};
+
 typedef struct {
   uint8_t show_seconds;
   uint8_t date_mode;
@@ -39,6 +48,9 @@ typedef struct {
   uint8_t weather_corner;
   uint8_t temp_unit;
   uint8_t weather_icon;
+  uint8_t batt_pct;
+  uint8_t temp_show_unit;
+  uint8_t copyright;
   uint32_t bg;
   uint32_t x_color;
   uint32_t sec_color;

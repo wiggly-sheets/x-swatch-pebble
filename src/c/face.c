@@ -55,19 +55,11 @@ static GColor ink_color(void) {
 }
 
 static GColor hand_fill_color(void) {
-#if XS_IS_COLOR
-  return GColorLightGray;
-#else
   return GColorWhite;
-#endif
 }
 
 static GColor hand_outline_color(void) {
-#if XS_IS_COLOR
-  return GColorDarkGray;
-#else
   return GColorBlack;
-#endif
 }
 
 // ---------------------------------------------------------------- text helpers
@@ -81,6 +73,16 @@ static void draw_text_call(GContext *ctx, const char *text, GFont font, GRect bo
                            GTextAlignment align, void *attrs) {
   (void)attrs;
   graphics_draw_text(ctx, text, font, box, GTextOverflowModeFill, align, NULL);
+}
+
+// Draws text so the ink (cap height) is vertically centred on cy. ink_h and ink_offset
+// are the glyph height and its offset below the top of the text box for the font.
+static void draw_ink_text_centred_y(GContext *ctx, const char *text, GFont font, GColor color,
+                                    int x, int cy, int w, GTextAlignment align, int ink_h,
+                                    int ink_offset) {
+  int ty = cy - ink_h / 2 - ink_offset;
+  graphics_context_set_text_color(ctx, color);
+  draw_text_call(ctx, text, font, GRect(x, ty, w, 30), align, NULL);
 }
 
 #if !defined(PBL_ROUND)
@@ -141,8 +143,38 @@ static void format_temp(char *buf, size_t n) {
   if (g_settings.temp_unit == XS_UNIT_F) {
     t = (t >= 0) ? (t * 9 + 2) / 5 + 32 : (t * 9 - 2) / 5 + 32;
   }
-  snprintf(buf, n, "%d\xC2\xB0", t);
+  if (g_settings.temp_show_unit) {
+    snprintf(buf, n, "%d\xC2\xB0%s", t, g_settings.temp_unit == XS_UNIT_F ? "F" : "C");
+  } else {
+    snprintf(buf, n, "%d\xC2\xB0", t);
+  }
 }
+
+// Optional copyright line along the top of the dial: "© PEBBLE 2027".
+// On round faces it is a curved bitmap (see tools/README.md); on rectangular faces it is a
+// straight line of text centred along the top edge.
+#if defined(PBL_ROUND)
+static void draw_copyright_round(GContext *ctx, int cx, int cy, int R, GColor ink) {
+  bool white = gcolor_equal(ink, GColorWhite);
+  bool large = R >= 110;
+  uint32_t rid = large ? (white ? RESOURCE_ID_COPY_260_WHT : RESOURCE_ID_COPY_260_BLK)
+                       : (white ? RESOURCE_ID_COPY_180_WHT : RESOURCE_ID_COPY_180_BLK);
+  GBitmap *bmp = gbitmap_create_with_resource(rid);
+  if (!bmp) return;
+  graphics_context_set_compositing_mode(ctx, GCompOpSet);
+  graphics_draw_bitmap_in_rect(ctx, bmp, GRect(cx - R, cy - R, 2 * R, 2 * R));
+  graphics_context_set_compositing_mode(ctx, GCompOpAssign);
+  gbitmap_destroy(bmp);
+}
+#else
+static void draw_copyright_rect(GContext *ctx, int cx, int cy, GColor ink) {
+  const char *text = "\xC2\xA9 PEBBLE 2027";
+  GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_09);
+  GSize ts = measure_text(text, font);
+  draw_ink_text_centred_y(ctx, text, font, ink, cx - ts.w / 2, cy, ts.w + 4, GTextAlignmentLeft,
+                          6, 4);
+}
+#endif
 
 // ---------------------------------------------------------------- shapes
 
@@ -478,17 +510,41 @@ static void slot_centre(const IndSlot *slot, int cx, int cy, int R, int *x, int 
 static void draw_indicators_round(GContext *ctx, int cx, int cy, int R, bool large,
                                   bool bt_connected, int battery_percent) {
   GFont wfont = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
-  char temp[12];
+  GFont pfont = fonts_get_system_font(large ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_09);
+  char temp[16];
   format_temp(temp, sizeof(temp));
   GSize ts = measure_text(temp, wfont);
+  int bp = battery_percent < 0 ? 0 : (battery_percent > 100 ? 100 : battery_percent);
+  char pctbuf[8];
+  snprintf(pctbuf, sizeof(pctbuf), "%d%%", bp);
+  GSize ps = measure_text(pctbuf, pfont);
+  int pct_h = large ? 9 : 6;
+  int pct_off = large ? 5 : 4;
+  uint8_t pct_pos = g_settings.batt_pct;
+  int pct_gap = large ? 2 : 1;
+
   int r_b = (R * 115 + 500) / 1000;
   if (r_b < 8) r_b = 8;
   int gap = large ? 4 : 3;
-  int pad = r_b / 2 + 1;
   bool wx_icon = g_settings.weather_icon && g_weather_valid && weather_kind(g_weather_code) != WX_NONE;
   int wx_icon_size = wx_icon ? (r_b >= 13 ? 22 : 16) : 0;
-  int wx_gap = wx_icon ? 4 : 0;
-  int w_badge[3] = {2 * r_b, 2 * r_b, wx_icon_size + wx_gap + ts.w + 2 * pad};
+  int wx_gap = wx_icon ? (large ? 4 : 2) : 0;
+  int batt_w = (int)((int64_t)R * 20 / 100);
+  int batt_h = (int)((int64_t)R * 95 / 1000);
+  if (batt_w < 10) batt_w = 10;
+  if (batt_h < 5) batt_h = 5;
+
+  int box_w[3] = {2 * r_b, 2 * r_b, wx_icon_size + wx_gap + ts.w};
+  int box_h[3] = {2 * r_b, 2 * r_b, 2 * r_b};
+  if (pct_pos != XS_PCT_OFF) {
+    if (pct_pos == XS_PCT_LEFT || pct_pos == XS_PCT_RIGHT) {
+      box_w[1] = batt_w + pct_gap + ps.w;
+      box_h[1] = batt_h > pct_h ? batt_h : pct_h;
+    } else {
+      box_w[1] = batt_w > ps.w ? batt_w : ps.w;
+      box_h[1] = batt_h + pct_gap + pct_h;
+    }
+  }
   uint8_t corners[3] = {g_settings.bt_corner, g_settings.batt_corner, g_settings.weather_corner};
   GColor bg = bg_color();
   GColor ink = ink_color();
@@ -506,19 +562,26 @@ static void draw_indicators_round(GContext *ctx, int cx, int cy, int R, bool lar
     int id = ids[n];
     int chosen = -1;
     int sx = cx, sy = cy;
+    int m = box_w[id] > box_h[id] ? box_w[id] : box_h[id];
+    bool circle_sized = m <= 2 * r_b + 1;
     for (int pass = 0; pass < 2 && chosen < 0; pass++) {
       int len = (pass == 0) ? 4 : 7;
       for (int k = 0; k < len; k++) {
         int s = (pass == 0) ? k_corner_slots[corners[id]][k] : k_any_slot[k];
         if (s < 0 || used[s]) continue;
-        // The weather capsule is too wide for the narrow top wedge.
-        if (id == 2 && (s == 0 || s == 1)) continue;
+        if (s == 0 || s == 1) {  // top wedge: left free for the copyright arc when shown
+          if (g_settings.copyright || id == 2 || !circle_sized) continue;
+        }
+        if (s == 4 && box_w[id] > R * 48 / 100) continue;   // near an X arm or rim: keep wide boxes out
+        if ((s == 5 || s == 6) && box_w[id] > R * 52 / 100) continue;
         int x, y;
         slot_centre(&k_slots[s], cx, cy, R, &x, &y);
         bool clear = true;
-        for (int m = 0; m < n; m++) {
-          int dx = x - px_[m], dy = y - py_[m];
-          int need = (w_badge[id] + w_badge[ids[m]]) / 2 + gap;
+        for (int q = 0; q < n; q++) {
+          int wq = box_w[id] > box_h[id] ? box_w[id] : box_h[id];
+          int wm = box_w[ids[q]] > box_h[ids[q]] ? box_w[ids[q]] : box_h[ids[q]];
+          int need = (wq + wm) / 2 + gap;
+          int dx = x - px_[q], dy = y - py_[q];
           if (dx * dx + dy * dy < need * need) {
             clear = false;
             break;
@@ -543,36 +606,52 @@ static void draw_indicators_round(GContext *ctx, int cx, int cy, int R, bool lar
 
   for (int n = 0; n < count; n++) {
     int id = ids[n];
-    int w = w_badge[id];
     int bx = px_[n], by = py_[n];
-    // Badge in the dial background colour so the glyph stays readable in the wedge.
-    graphics_context_set_fill_color(ctx, bg);
-    if (id == 2) {
-      graphics_fill_rect(ctx, GRect(bx - w / 2, by - r_b, w, 2 * r_b), r_b, GCornersAll);
-      if (wx_icon) {
-        int ix = bx - w / 2 + pad;
-        draw_weather_symbol(ctx, ix, by - wx_icon_size / 2, wx_icon_size,
-                            weather_kind(g_weather_code), ink);
-      }
-    } else {
-      graphics_fill_circle(ctx, GPoint(bx, by), r_b);
-    }
     if (id == 0) {
+      graphics_context_set_fill_color(ctx, bg);
+      graphics_fill_circle(ctx, GPoint(bx, by), r_b);
       int bh = (int)((int64_t)R * 17 / 100);
       draw_bt_icon(ctx, bx, by, bh, bt_connected, ink);
     } else if (id == 1) {
-      int bw = (int)((int64_t)R * 20 / 100);
-      int bh = (int)((int64_t)R * 95 / 1000);
-      if (bw < 10) bw = 10;
-      if (bh < 5) bh = 5;
-      draw_battery_icon(ctx, bx - bw / 2, by - bh / 2, bw, bh, battery_percent, ink);
+      if (pct_pos == XS_PCT_OFF) {
+        graphics_context_set_fill_color(ctx, bg);
+        graphics_fill_circle(ctx, GPoint(bx, by), r_b);
+        draw_battery_icon(ctx, bx - batt_w / 2, by - batt_h / 2, batt_w, batt_h, bp, ink);
+      } else if (pct_pos == XS_PCT_RIGHT || pct_pos == XS_PCT_LEFT) {
+        int iw = box_w[1];
+        int ix = (pct_pos == XS_PCT_RIGHT) ? bx - iw / 2 : bx + iw / 2 - batt_w;
+        int iy = by - batt_h / 2;
+        draw_battery_icon(ctx, ix, iy, batt_w, batt_h, bp, ink);
+        int tw = ps.w + 2;
+        int tx = (pct_pos == XS_PCT_RIGHT) ? ix + batt_w + pct_gap : ix - pct_gap - tw;
+        draw_ink_text_centred_y(ctx, pctbuf, pfont, ink, tx, by, tw,
+                                pct_pos == XS_PCT_RIGHT ? GTextAlignmentLeft : GTextAlignmentRight,
+                                pct_h, pct_off);
+      } else {
+        int top = by - box_h[1] / 2;
+        if (pct_pos == XS_PCT_ABOVE) {
+          draw_ink_text_centred_y(ctx, pctbuf, pfont, ink, bx - box_w[1] / 2, top + pct_h / 2,
+                                  box_w[1], GTextAlignmentCenter, pct_h, pct_off);
+          draw_battery_icon(ctx, bx - batt_w / 2, top + pct_h + pct_gap, batt_w, batt_h, bp, ink);
+        } else {
+          draw_battery_icon(ctx, bx - batt_w / 2, top, batt_w, batt_h, bp, ink);
+          draw_ink_text_centred_y(ctx, pctbuf, pfont, ink, bx - box_w[1] / 2,
+                                  top + batt_h + pct_gap + pct_h / 2, box_w[1],
+                                  GTextAlignmentCenter, pct_h, pct_off);
+        }
+      }
     } else {
-      graphics_context_set_text_color(ctx, ink);
+      int w = box_w[2];
       if (wx_icon) {
-        int tx = bx - w / 2 + pad + wx_icon_size + wx_gap;
-        draw_text_call(ctx, temp, wfont, GRect(tx, by - ts.h / 2, ts.w + 4, ts.h + 6),
+        int ix = bx - w / 2;
+        draw_weather_symbol(ctx, ix, by - wx_icon_size / 2, wx_icon_size,
+                            weather_kind(g_weather_code), ink);
+        graphics_context_set_text_color(ctx, ink);
+        draw_text_call(ctx, temp, wfont,
+                       GRect(ix + wx_icon_size + wx_gap, by - ts.h / 2, ts.w + 4, ts.h + 6),
                        GTextAlignmentLeft, NULL);
       } else {
+        graphics_context_set_text_color(ctx, ink);
         draw_text_call(ctx, temp, wfont, GRect(bx - w / 2, by - ts.h / 2, w, ts.h + 6),
                        GTextAlignmentCenter, NULL);
       }
@@ -594,6 +673,7 @@ static void draw_round(GContext *ctx, GRect bounds, const struct tm *now, bool b
   graphics_fill_rect(ctx, bounds, 0, GCornerNone);
 
   draw_x_round(ctx, cx, cy, R);
+  if (g_settings.copyright) draw_copyright_round(ctx, cx, cy, R, ink);
   draw_wordmark_round(ctx, cx, cy, R, large, ink);
   draw_date_round(ctx, now, cx, cy, R, large);
   draw_indicators_round(ctx, cx, cy, R, large, bt_connected, battery_percent);
@@ -726,9 +806,18 @@ static void draw_indicators_rect(GContext *ctx, int w, int h, int ox, int oy, in
   bool large = s1000 >= 1200;
   GColor ink = ink_color();
   GFont wfont = fonts_get_system_font(large ? FONT_KEY_GOTHIC_18_BOLD : FONT_KEY_GOTHIC_14_BOLD);
-  char temp[12];
+  GFont pfont = fonts_get_system_font(large ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_09);
+  char temp[16];
   format_temp(temp, sizeof(temp));
   GSize ts = measure_text(temp, wfont);
+  int bp = battery_percent < 0 ? 0 : (battery_percent > 100 ? 100 : battery_percent);
+  char pctbuf[8];
+  snprintf(pctbuf, sizeof(pctbuf), "%d%%", bp);
+  GSize ps = measure_text(pctbuf, pfont);
+  int pct_h = large ? 9 : 6;
+  int pct_off = large ? 5 : 4;
+  uint8_t pct_pos = g_settings.batt_pct;
+  int pct_gap = (2 * s1000 + 500) / 1000;
   int gap = (5 * s1000 + 500) / 1000;
   int batt_w = (26 * s1000 + 500) / 1000;
   int batt_h = (11 * s1000 + 500) / 1000;
@@ -738,6 +827,14 @@ static void draw_indicators_rect(GContext *ctx, int w, int h, int ox, int oy, in
   int icon_size = large ? 22 : 16;
   int icon_gap = (4 * s1000 + 500) / 1000;
   int wx_w = ts.w + (wx_icon ? icon_size + icon_gap : 0);
+  GFont cwfont = fonts_get_system_font(large ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_09);
+  GSize cts = measure_text(temp, cwfont);
+  int batt_box_w = batt_w;
+  if (pct_pos == XS_PCT_LEFT || pct_pos == XS_PCT_RIGHT) {
+    batt_box_w = batt_w + pct_gap + ps.w;
+  } else if (pct_pos == XS_PCT_ABOVE || pct_pos == XS_PCT_BELOW) {
+    batt_box_w = batt_w > ps.w ? batt_w : ps.w;
+  }
   int left = ox + (3 * s1000 + 500) / 1000;
   int right = ox + (141 * s1000 + 500) / 1000;
   int top_cy = oy + (9 * s1000 + 500) / 1000;
@@ -748,96 +845,154 @@ static void draw_indicators_rect(GContext *ctx, int w, int h, int ox, int oy, in
   int keep_right = ox + (101 * s1000 + 500) / 1000;
   int bot_row0 = oy + (149 * s1000 + 500) / 1000;
   int bot_row1 = oy + (161 * s1000 + 500) / 1000;
+  int top_row1 = oy + (21 * s1000 + 500) / 1000;
+  int text_l = 0, text_r = 0;
+  if (g_settings.copyright) {
+    GFont tfont = fonts_get_system_font(FONT_KEY_GOTHIC_09);
+    GSize tsz = measure_text("\xC2\xA9 PEBBLE 2027", tfont);
+    int tcx = ox + (72 * s1000 + 500) / 1000;
+    text_l = tcx - tsz.w / 2 - 4;
+    text_r = tcx + tsz.w / 2 + 4;
+  }
   int compact_icon = large ? 16 : 12;
   int compact_batt_w = large ? 24 : 19;
   int compact_batt_h = large ? 11 : 8;
   int compact_bt_h = large ? 15 : 11;
   (void)w;
   (void)h;
+  int compact_pct_w = (pct_pos != XS_PCT_OFF) ? (pct_gap + ps.w) : 0;
+  int compact_wx_w = cts.w + (wx_icon ? compact_icon + 2 : 0);
+  int compact_bt_w = (compact_bt_h * 62 + 50) / 100;
   uint8_t corners[3] = {g_settings.bt_corner, g_settings.batt_corner, g_settings.weather_corner};
 
   for (int c = 1; c <= 4; c++) {
-    int ids[3], widths[3];
+    int ids[3], widths[3], cwidths[3];
     int count = 0;
     if (corners[0] == c) {
       ids[count] = 0;
       widths[count] = bt_w;
+      cwidths[count] = compact_bt_w;
       count++;
     }
     if (corners[1] == c) {
       ids[count] = 1;
-      widths[count] = batt_w;
+      widths[count] = batt_box_w;
+      cwidths[count] = compact_batt_w + compact_pct_w;
       count++;
     }
     if (corners[2] == c) {
       ids[count] = 2;
       widths[count] = wx_w;
+      cwidths[count] = compact_wx_w;
       count++;
     }
     if (count == 0) continue;
     bool is_left = (c == XS_CORNER_TL || c == XS_CORNER_BL);
     bool is_top = (c == XS_CORNER_TL || c == XS_CORNER_TR);
 
-    int total = 0;
-    for (int i = 0; i < count; i++) total += widths[i] + (i ? gap : 0);
+    int total_full = 0, total_comp = 0;
+    for (int i = 0; i < count; i++) {
+      total_full += widths[i] + (i ? gap : 0);
+      total_comp += cwidths[i] + (i ? gap : 0);
+    }
+    bool has_boundary = !is_top || g_settings.copyright != 0;
+    int boundary = is_left ? keep_left : keep_right;
+    if (is_top) boundary = is_left ? text_l : text_r;
+    bool compact_group = false;
     bool two_rows = false;
-    if (!is_top) {
-      int avail = is_left ? (keep_left - left) : (right - keep_right);
-      two_rows = total > avail;
+    if (has_boundary) {
+      int avail = is_left ? (boundary - left) : (right - boundary);
+      if (avail < 0) avail = 0;
+      if (total_full > avail) {
+        compact_group = true;
+        two_rows = total_comp > avail;
+        for (int i = 0; i < count; i++) widths[i] = cwidths[i];
+      }
     }
     int row = 0;
     int cursor = is_left ? left : right;
+    int row0_cy = is_top ? top_cy : bot_row0;
+    int row1_cy = is_top ? top_row1 : bot_row1;
     for (int i = 0; i < count; i++) {
       int item_w = widths[i];
       int cy;
       int x;
       if (is_left) {
-        if (two_rows && row == 0 && cursor > left && cursor + item_w > keep_left) {
+        if (two_rows && row == 0 && cursor > left && cursor + item_w > boundary) {
           row = 1;
           cursor = left;
         }
         x = cursor;
         cursor += item_w + gap;
       } else {
-        if (two_rows && row == 0 && cursor < right && cursor - item_w < keep_right) {
+        if (two_rows && row == 0 && cursor < right && cursor - item_w < boundary) {
           row = 1;
           cursor = right;
         }
         x = cursor - item_w;
         cursor -= item_w + gap;
       }
-      if (is_top) {
-        cy = top_cy;
-      } else if (two_rows) {
-        cy = row == 0 ? bot_row0 : bot_row1;
-      } else {
-        cy = bot_cy;
-      }
-      int ih = icon_size, ibw = batt_w, ibh = batt_h, ibth = bt_h;
-      int itw = item_w, igap = icon_gap, iw = icon_size;
       if (two_rows) {
-        ih = compact_icon;
-        ibw = compact_batt_w;
-        ibh = compact_batt_h;
-        ibth = compact_bt_h;
-        igap = 2;
-        iw = compact_icon;
-        itw = ts.w + (wx_icon ? compact_icon + igap : 0);
+        cy = row == 0 ? row0_cy : row1_cy;
+      } else {
+        cy = is_top ? top_cy : bot_cy;
       }
       if (ids[i] == 0) {
-        draw_bt_icon(ctx, x + item_w / 2, cy, ibth, bt_connected, ink);
+        int bh = compact_group ? compact_bt_h : bt_h;
+        draw_bt_icon(ctx, x + item_w / 2, cy, bh, bt_connected, ink);
       } else if (ids[i] == 1) {
-        draw_battery_icon(ctx, x, cy - ibh / 2, ibw, ibh, battery_percent, ink);
+        if (compact_group) {
+          int iw = compact_batt_w, ih = compact_batt_h;
+          if (pct_pos == XS_PCT_OFF) {
+            draw_battery_icon(ctx, x + (item_w - iw) / 2, cy - ih / 2, iw, ih, bp, ink);
+          } else {
+            int gw = iw + pct_gap + ps.w;
+            int gx = x + (item_w - gw) / 2;
+            if (gx < x) gx = x;
+            if (gx + gw > x + item_w) gx = x + item_w - gw;
+            draw_battery_icon(ctx, gx, cy - ih / 2, iw, ih, bp, ink);
+            draw_ink_text_centred_y(ctx, pctbuf, pfont, ink, gx + iw + pct_gap, cy, ps.w + 2,
+                                    GTextAlignmentLeft, pct_h, pct_off);
+          }
+        } else if (pct_pos == XS_PCT_OFF) {
+          draw_battery_icon(ctx, x, cy - batt_h / 2, batt_w, batt_h, bp, ink);
+        } else if (pct_pos == XS_PCT_RIGHT) {
+          draw_battery_icon(ctx, x, cy - batt_h / 2, batt_w, batt_h, bp, ink);
+          draw_ink_text_centred_y(ctx, pctbuf, pfont, ink, x + batt_w + pct_gap, cy, ps.w + 2,
+                                  GTextAlignmentLeft, pct_h, pct_off);
+        } else if (pct_pos == XS_PCT_LEFT) {
+          draw_battery_icon(ctx, x + item_w - batt_w, cy - batt_h / 2, batt_w, batt_h, bp, ink);
+          draw_ink_text_centred_y(ctx, pctbuf, pfont, ink, x, cy, item_w - batt_w - pct_gap,
+                                  GTextAlignmentRight, pct_h, pct_off);
+        } else {
+          // Top row puts the percentage below the icon and the bottom row above it, so it
+          // always faces the middle of the dial and never leaves the screen.
+          bool above = !is_top;
+          int ix = x + (item_w - batt_w) / 2;
+          draw_battery_icon(ctx, ix, cy - batt_h / 2, batt_w, batt_h, bp, ink);
+          int tcy = above ? cy - batt_h / 2 - pct_gap - pct_h / 2
+                          : cy + batt_h / 2 + pct_gap + pct_h / 2;
+          draw_ink_text_centred_y(ctx, pctbuf, pfont, ink, x, tcy, item_w, GTextAlignmentCenter,
+                                  pct_h, pct_off);
+        }
       } else if (wx_icon) {
+        int ih = compact_group ? compact_icon : icon_size;
+        int ig = compact_group ? 2 : icon_gap;
+        GFont tf = compact_group ? cwfont : wfont;
+        GSize tsz = compact_group ? cts : ts;
         draw_weather_symbol(ctx, x, cy - ih / 2, ih, weather_kind(g_weather_code), ink);
-        draw_text_in(ctx, temp, wfont, ink, GRect(x + iw + igap, cy - 24, ts.w + 4, 48),
+        draw_text_in(ctx, temp, tf, ink, GRect(x + ih + ig, cy - 24, tsz.w + 4, 48),
                      GTextAlignmentLeft);
+      } else if (compact_group) {
+        draw_text_in(ctx, temp, cwfont, ink, GRect(x, cy - 24, item_w + 2, 48),
+                     GTextAlignmentCenter);
       } else {
-        draw_text_in(ctx, temp, wfont, ink, GRect(x, cy - 24, itw + 2, 48),
+        draw_text_in(ctx, temp, wfont, ink, GRect(x, cy - 24, item_w + 2, 48),
                      GTextAlignmentCenter);
       }
     }
   }
+
   // Left-side position: a column at the left edge, vertically centred on the dial.
   {
     int ids[3], count = 0;
@@ -846,7 +1001,8 @@ static void draw_indicators_rect(GContext *ctx, int w, int h, int ox, int oy, in
     if (corners[2] == XS_CORNER_LEFT) ids[count++] = 2;
     if (count > 0) {
       bool multi = count > 1;
-      int step = (16 * s1000 + 500) / 1000;
+      bool vert = (pct_pos == XS_PCT_ABOVE || pct_pos == XS_PCT_BELOW);
+      int step = (multi && vert) ? (22 * s1000 + 500) / 1000 : (16 * s1000 + 500) / 1000;
       int base = oy + (84 * s1000 + 500) / 1000;
       int ih = multi ? compact_icon : icon_size;
       int gapx = multi ? 2 : icon_gap;
@@ -859,7 +1015,28 @@ static void draw_indicators_rect(GContext *ctx, int w, int h, int ox, int oy, in
         if (id == 0) {
           draw_bt_icon(ctx, left + (multi ? ibth * 31 / 100 : bt_w / 2), cy, ibth, bt_connected, ink);
         } else if (id == 1) {
-          draw_battery_icon(ctx, left, cy - ibh / 2, ibw, ibh, battery_percent, ink);
+          if (pct_pos == XS_PCT_OFF) {
+            draw_battery_icon(ctx, left, cy - ibh / 2, ibw, ibh, bp, ink);
+          } else if (pct_pos == XS_PCT_RIGHT || pct_pos == XS_PCT_LEFT) {
+            // Left of the icon would fall off the edge, so both horizontal choices sit to the right.
+            draw_battery_icon(ctx, left, cy - ibh / 2, ibw, ibh, bp, ink);
+            draw_ink_text_centred_y(ctx, pctbuf, pfont, ink, left + ibw + pct_gap, cy, ps.w + 2,
+                                    GTextAlignmentLeft, pct_h, pct_off);
+          } else {
+            int tx = left + (ibw - ps.w) / 2;
+            if (tx < left) tx = left;
+            if (pct_pos == XS_PCT_ABOVE) {
+              draw_ink_text_centred_y(ctx, pctbuf, pfont, ink, tx,
+                                      cy - ibh / 2 - pct_gap - pct_h / 2, ps.w + 4,
+                                      GTextAlignmentLeft, pct_h, pct_off);
+              draw_battery_icon(ctx, left, cy - ibh / 2, ibw, ibh, bp, ink);
+            } else {
+              draw_battery_icon(ctx, left, cy - ibh / 2, ibw, ibh, bp, ink);
+              draw_ink_text_centred_y(ctx, pctbuf, pfont, ink, tx,
+                                      cy + ibh / 2 + pct_gap + pct_h / 2, ps.w + 4,
+                                      GTextAlignmentLeft, pct_h, pct_off);
+            }
+          }
         } else if (wx_icon) {
           draw_weather_symbol(ctx, left, cy - ih / 2, ih, weather_kind(g_weather_code), ink);
           draw_text_in(ctx, temp, wfont, ink, GRect(left + ih + gapx, cy - 24, ts.w + 4, 48),
@@ -871,7 +1048,6 @@ static void draw_indicators_rect(GContext *ctx, int w, int h, int ox, int oy, in
       }
     }
   }
-
 }
 
 static void draw_rect(GContext *ctx, GRect bounds, const struct tm *now, bool bt_connected,
@@ -905,6 +1081,9 @@ static void draw_rect(GContext *ctx, GRect bounds, const struct tm *now, bool bt
   fill_poly4(ctx, bar_a);
   fill_poly4(ctx, bar_b);
 
+  if (g_settings.copyright) {
+    draw_copyright_rect(ctx, bounds.origin.x + w / 2, oy + (11 * s1000 + 500) / 1000, ink);
+  }
   draw_wordmark_rect(ctx, ox, oy, s1000, ink);
   draw_date_rect(ctx, now, ox, oy, s1000);
   draw_indicators_rect(ctx, w, h, ox, oy, s1000, bt_connected, battery_percent);

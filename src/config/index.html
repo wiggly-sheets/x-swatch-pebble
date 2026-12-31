@@ -152,6 +152,7 @@
         <defs>
           <clipPath id="dialClip"><circle cx="80" cy="80" r="76"/></clipPath>
           <clipPath id="bandClip"><rect x="0" y="23" width="160" height="114"/></clipPath>
+          <path id="copyArc" d="M 38.82 27.28 A 66.88 66.88 0 0 1 121.18 27.28" fill="none"/>
         </defs>
         <circle cx="80" cy="80" r="79" fill="#d9dbe2"/>
         <circle id="pvDial" cx="80" cy="80" r="76" fill="#ffffff"/>
@@ -161,6 +162,7 @@
             <rect id="pvX2" x="62.5" y="-50" width="35" height="260" fill="#000000" transform="rotate(-32.5 80 80)"/>
           </g>
         </g>
+        <text id="pvCopy" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="5.6" letter-spacing="3.1" fill="#000000" style="display:none"><textPath href="#copyArc" startOffset="50%" text-anchor="middle">© PEBBLE 2027</textPath></text>
         <text id="pvSwatch" x="80" y="142.3" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="9.6" letter-spacing="-0.15">swatch</text>
         <text id="pvSwiss" x="80" y="147.3" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="3.8" letter-spacing="0.55">SWISS</text>
         <g id="pvDate">
@@ -168,16 +170,16 @@
           <text id="pvDateText" x="127" y="80" dy="0.36em" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="7.2" fill="#000000">31</text>
         </g>
         <g id="pvIndicators"></g>
-        <g id="pvHands" stroke="#555555" stroke-width="0.7" fill="#aaaaaa">
+        <g id="pvHands" stroke="#000000" stroke-width="0.7" fill="#ffffff">
           <rect id="pvHour" x="78.2" y="28.3" width="3.6" height="57.7" rx="1" transform="rotate(305 80 80)"/>
           <rect id="pvMinute" x="78.7" y="16.2" width="2.6" height="69.8" rx="0.8" transform="rotate(60 80 80)"/>
         </g>
         <g id="pvSeconds">
-          <line x1="80" y1="101.3" x2="80" y2="88.5" stroke="#000000" stroke-width="3"/>
-          <line x1="80" y1="88.5" x2="80" y2="11.6" stroke="#000000" stroke-width="1.3"/>
+          <line x1="80" y1="101.3" x2="80" y2="88.5" stroke="#FF0000" stroke-width="3"/>
+          <line x1="80" y1="88.5" x2="80" y2="11.6" stroke="#FF0000" stroke-width="1.3"/>
         </g>
-        <circle id="pvHub" cx="80" cy="80" r="5.7" fill="#aaaaaa" stroke="#555555" stroke-width="0.8"/>
-        <circle cx="80" cy="80" r="2.8" fill="none" stroke="#555555" stroke-width="0.6"/>
+        <circle id="pvHub" cx="80" cy="80" r="5.7" fill="#ffffff" stroke="#000000" stroke-width="0.8"/>
+        <circle cx="80" cy="80" r="2.8" fill="none" stroke="#000000" stroke-width="0.6"/>
       </svg>
     </div>
   </header>
@@ -247,6 +249,14 @@
   </section>
 
   <section class="card">
+    <h2>Top text</h2>
+    <div class="row">
+      <label class="label" for="copyright">Copyright line<small>“© PEBBLE 2027” curved along the top</small></label>
+      <label class="switch"><input type="checkbox" id="copyright"><span class="slider"></span></label>
+    </div>
+  </section>
+
+  <section class="card">
     <h2>Indicators</h2>
     <div class="row">
       <label class="label" for="battCorner">Battery</label>
@@ -257,6 +267,16 @@
         <option value="3">Bottom left</option>
         <option value="4">Bottom right</option>
         <option value="5">Left side</option>
+      </select>
+    </div>
+    <div class="row">
+      <label class="label" for="battPct">Battery percentage</label>
+      <select id="battPct">
+        <option value="0">Off</option>
+        <option value="1">Above the battery</option>
+        <option value="2">Below the battery</option>
+        <option value="3">Left of the battery</option>
+        <option value="4">Right of the battery</option>
       </select>
     </div>
     <div class="row">
@@ -291,6 +311,10 @@
         <option value="0">°C</option>
         <option value="1">°F</option>
       </select>
+    </div>
+    <div class="row">
+      <label class="label" for="tempShowUnit">Show temperature unit<small>Add °C or °F after the temperature</small></label>
+      <label class="switch"><input type="checkbox" id="tempShowUnit"><span class="slider"></span></label>
     </div>
     <p class="hint">Weather shows the current temperature from Open-Meteo, using your phone's location, and refreshes about every 15 minutes. “Left side” puts an indicator at 9 o'clock, halfway up the left edge. If several indicators share a position they sit side by side.</p>
   </section>
@@ -348,11 +372,12 @@
 
   var DEFAULTS = {
     showSeconds: false, dateMode: 1, battCorner: 2, btCorner: 1, weatherCorner: 0,
-    tempUnit: 0, weatherIcon: false, bg: '#FFFFFF', xColor: '#000000', secColor: '#000000'
+    tempUnit: 0, weatherIcon: false, battPct: 0, tempShowUnit: false, copyright: false,
+    bg: '#FFFFFF', xColor: '#000000', secColor: '#FF0000'
   };
   var PRESETS = {
-    classic: { bg: '#FFFFFF', xColor: '#000000', secColor: '#000000' },
-    purple: { bg: '#FFFFFF', xColor: '#5555AA', secColor: '#000000' },
+    classic: { bg: '#FFFFFF', xColor: '#000000', secColor: '#FF0000' },
+    purple: { bg: '#FFFFFF', xColor: '#5555AA', secColor: '#FF0000' },
     night: { bg: '#000000', xColor: '#FFFFFF', secColor: '#FFFFFF' }
   };
   var CORNER_NAMES = { 0: 'off', 1: 'top left', 2: 'top right', 3: 'bottom left', 4: 'bottom right' };
@@ -405,6 +430,11 @@
     s.tempUnit = clampInt(input.tempUnit, 0, 1, DEFAULTS.tempUnit);
     s.weatherIcon = !!(input.weatherIcon === true || input.weatherIcon === 1 ||
                        input.weatherIcon === '1' || input.weatherIcon === 'true');
+    s.battPct = clampInt(input.battPct, 0, 4, DEFAULTS.battPct);
+    s.tempShowUnit = !!(input.tempShowUnit === true || input.tempShowUnit === 1 ||
+                        input.tempShowUnit === '1' || input.tempShowUnit === 'true');
+    s.copyright = !!(input.copyright === true || input.copyright === 1 ||
+                     input.copyright === '1' || input.copyright === 'true');
     s.bg = normHex(input.bg, DEFAULTS.bg);
     s.xColor = normHex(input.xColor, DEFAULTS.xColor);
     s.secColor = normHex(input.secColor, DEFAULTS.secColor);
@@ -421,12 +451,14 @@
   var dateHint = $('dateHint');
   var selects = {
     dateMode: $('dateMode'), battCorner: $('battCorner'), btCorner: $('btCorner'),
-    weatherCorner: $('weatherCorner'), tempUnit: $('tempUnit')
+    weatherCorner: $('weatherCorner'), tempUnit: $('tempUnit'), battPct: $('battPct')
   };
   var showSecondsEl = $('showSeconds');
   var invertRow = $('invertRow');
   var invertBgEl = $('invertBg');
   var weatherIconEl = $('weatherIcon');
+  var tempShowUnitEl = $('tempShowUnit');
+  var copyrightEl = $('copyright');
 
   function setStatus(text, cls) {
     if (statusTimer) { clearTimeout(statusTimer); statusTimer = 0; }
@@ -488,6 +520,8 @@
     $('pvX2').setAttribute('fill', settings.xColor);
     $('pvSwatch').setAttribute('fill', ink);
     $('pvSwiss').setAttribute('fill', ink);
+    $('pvCopy').setAttribute('fill', ink);
+    $('pvCopy').style.display = settings.copyright ? '' : 'none';
 
     // Date window at 3 o'clock, sized to the chosen format.
     var now = new Date();
@@ -533,8 +567,13 @@
     if (settings.battCorner) items.push({ kind: 'batt', corner: settings.battCorner });
     if (settings.weatherCorner) items.push({ kind: 'weather', corner: settings.weatherCorner });
     var rB = 7;
-    var wxBadgeW = settings.weatherIcon ? 30 : 19;
-    var widths = items.map(function (it) { return it.kind === 'weather' ? wxBadgeW : 2 * rB; });
+    var tempLabel = '21°' + (settings.tempShowUnit ? (settings.tempUnit === 1 ? 'F' : 'C') : '');
+    var wxBadgeW = (settings.weatherIcon ? 30 : 19) + (settings.tempShowUnit ? 6 : 0);
+    var widths = items.map(function (it) {
+      if (it.kind === 'weather') return wxBadgeW;
+      if (it.kind === 'batt' && settings.battPct) return settings.battPct >= 3 ? 24 : 14;
+      return 2 * rB;
+    });
     var used = {};
     var placed = [];
     for (var n = 0; n < items.length; n++) {
@@ -545,7 +584,7 @@
         for (var k = 0; k < cand.length; k++) {
           var sl = cand[k];
           if (used[sl]) continue;
-          if (items[n].kind === 'weather' && (sl === 0 || sl === 1)) continue;
+          if ((sl === 0 || sl === 1) && (settings.copyright || items[n].kind === 'weather')) continue;
           var rad = SLOTS[sl][0] * Math.PI / 180;
           var rr = SLOTS[sl][1] * 76;
           var tx = 80 + Math.sin(rad) * rr;
@@ -584,10 +623,24 @@
           ' L' + (cx + 2.2).toFixed(1) + ' ' + (cy + 1.6).toFixed(1) +
           '" fill="none" stroke="' + ink + '" stroke-width="0.85" stroke-linejoin="round"/>';
       } else if (it.kind === 'batt') {
-        inds += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + rB + '" fill="' + bg + '"/>' +
-          '<rect x="' + (cx - 5).toFixed(1) + '" y="' + (cy - 2.6).toFixed(1) + '" width="8.6" height="5.2" rx="1.3" fill="none" stroke="' + ink + '" stroke-width="0.85"/>' +
-          '<rect x="' + (cx + 4.1).toFixed(1) + '" y="' + (cy - 1.1).toFixed(1) + '" width="1.3" height="2.2" rx="0.5" fill="' + ink + '"/>' +
-          '<rect x="' + (cx - 4).toFixed(1) + '" y="' + (cy - 1.6).toFixed(1) + '" width="4.6" height="3.2" rx="0.6" fill="' + ink + '"/>';
+        inds += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + rB + '" fill="' + bg + '"/>';
+        var bp = settings.battPct;
+        var battIcon = function (ix, iy) {
+          return '<rect x="' + (ix - 4).toFixed(1) + '" y="' + (iy - 2.4).toFixed(1) + '" width="7.2" height="4.8" rx="1.2" fill="none" stroke="' + ink + '" stroke-width="0.85"/>' +
+            '<rect x="' + (ix + 3.6).toFixed(1) + '" y="' + (iy - 1).toFixed(1) + '" width="1.2" height="2" rx="0.4" fill="' + ink + '"/>' +
+            '<rect x="' + (ix - 3.1).toFixed(1) + '" y="' + (iy - 1.5).toFixed(1) + '" width="3.8" height="3" rx="0.5" fill="' + ink + '"/>';
+        };
+        if (!bp) {
+          inds += battIcon(cx, cy);
+        } else if (bp === 3 || bp === 4) {
+          var dir = bp === 4 ? 1 : -1;
+          inds += battIcon(cx - dir * 4.4, cy);
+          inds += '<text x="' + (cx + dir * 0.8).toFixed(1) + '" y="' + cy.toFixed(1) + '" dy="0.36em" text-anchor="' + (dir > 0 ? 'start' : 'end') + '" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="5.6" fill="' + ink + '">85%</text>';
+        } else {
+          var up = bp === 1;
+          inds += battIcon(cx, cy + (up ? 2.9 : -2.9));
+          inds += '<text x="' + cx.toFixed(1) + '" y="' + (cy + (up ? -4.4 : 4.6)).toFixed(1) + '" dy="0.36em" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="5.2" fill="' + ink + '">85%</text>';
+        }
       } else {
         inds += '<rect x="' + (cx - w / 2).toFixed(1) + '" y="' + (cy - 7).toFixed(1) + '" width="' + w + '" height="14" rx="7" fill="' + bg + '"/>';
         if (settings.weatherIcon) {
@@ -599,9 +652,9 @@
               '" x2="' + (sx + Math.cos(ra) * 4.4).toFixed(1) + '" y2="' + (sy + Math.sin(ra) * 4.4).toFixed(1) +
               '" stroke="' + ink + '" stroke-width="0.9" stroke-linecap="round"/>';
           }
-          inds += '<text x="' + (sx + 10.5).toFixed(1) + '" y="' + cy.toFixed(1) + '" dy="0.36em" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="6.6" fill="' + ink + '">21°</text>';
+          inds += '<text x="' + (sx + 10.5).toFixed(1) + '" y="' + cy.toFixed(1) + '" dy="0.36em" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="6.6" fill="' + ink + '">' + tempLabel + '</text>';
         } else {
-          inds += '<text x="' + cx.toFixed(1) + '" y="' + cy.toFixed(1) + '" dy="0.36em" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="6.6" fill="' + ink + '">21°</text>';
+          inds += '<text x="' + cx.toFixed(1) + '" y="' + cy.toFixed(1) + '" dy="0.36em" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="6.6" fill="' + ink + '">' + tempLabel + '</text>';
         }
       }
     }
@@ -629,6 +682,8 @@
     }
     showSecondsEl.checked = !!settings.showSeconds;
     weatherIconEl.checked = !!settings.weatherIcon;
+    tempShowUnitEl.checked = !!settings.tempShowUnit;
+    copyrightEl.checked = !!settings.copyright;
 
     var hints = {
       0: 'No date shown.',
@@ -720,7 +775,7 @@
 
   Object.keys(selects).forEach(function (key) {
     selects[key].addEventListener('change', function () {
-      var max = key === 'tempUnit' ? 1 : (key === 'dateMode' ? 4 : 5);
+      var max = key === 'tempUnit' ? 1 : ((key === 'dateMode' || key === 'battPct') ? 4 : 5);
       settings[key] = clampInt(selects[key].value, 0, max, DEFAULTS[key]);
       markDirty();
     });
@@ -733,6 +788,16 @@
 
   weatherIconEl.addEventListener('change', function () {
     settings.weatherIcon = !!weatherIconEl.checked;
+    markDirty();
+  });
+
+  tempShowUnitEl.addEventListener('change', function () {
+    settings.tempShowUnit = !!tempShowUnitEl.checked;
+    markDirty();
+  });
+
+  copyrightEl.addEventListener('change', function () {
+    settings.copyright = !!copyrightEl.checked;
     markDirty();
   });
 
