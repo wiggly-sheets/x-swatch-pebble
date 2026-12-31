@@ -363,6 +363,7 @@
   var requested = false;
   var loadedFromPhone = false;
   var saving = false;
+  var saveGen = 0;
   var statusTimer = 0;
 
   function clampInt(v, lo, hi, def) {
@@ -520,60 +521,84 @@
     var secLines = secG.querySelectorAll('line');
     for (var i = 0; i < secLines.length; i++) secLines[i].setAttribute('stroke', settings.secColor);
 
-    // Corner indicator badges.
-    var inds = '';
-    for (var c = 1; c <= 4; c++) {
-      var items = [];
-      if (settings.btCorner === c) items.push('bt');
-      if (settings.battCorner === c) items.push('batt');
-      if (settings.weatherCorner === c) items.push('weather');
-      if (!items.length) continue;
-      var deg = CORNER_DEG[c] * Math.PI / 180;
-      var r0 = 0.72 * 76;
-      var ax = 80 + Math.sin(deg) * r0;
-      var ay = 80 - Math.cos(deg) * r0;
-      var tx = Math.cos(deg), ty = Math.sin(deg);
-      var wxW = settings.weatherIcon ? 30 : 19;
-      var widths = items.map(function (it) { return it === 'weather' ? wxW : 14; });
-      var total = widths.reduce(function (a, b) { return a + b; }, 0) + 2 * (items.length - 1);
-      var pos = -total / 2;
-      for (var k = 0; k < items.length; k++) {
-        var w = widths[k];
-        var cx = ax + tx * (pos + w / 2);
-        var cy = ay + ty * (pos + w / 2);
-        pos += w + 2;
-        if (items[k] === 'bt') {
-          inds += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="7" fill="' + bg + '"/>' +
-            '<path d="M' + (cx - 1.9).toFixed(1) + ' ' + (cy - 4.4).toFixed(1) +
-            ' L' + (cx + 2.2).toFixed(1) + ' ' + (cy - 1.4).toFixed(1) +
-            ' L' + (cx - 2.2).toFixed(1) + ' ' + (cy + 1.6).toFixed(1) +
-            ' L' + (cx + 2.2).toFixed(1) + ' ' + (cy + 3.6).toFixed(1) +
-            ' L' + (cx - 1.9).toFixed(1) + ' ' + (cy + 4.4).toFixed(1) +
-            ' M' + (cx - 1.9).toFixed(1) + ' ' + (cy - 4.4).toFixed(1) +
-            ' L' + (cx - 1.9).toFixed(1) + ' ' + (cy + 4.4).toFixed(1) +
-            ' M' + (cx - 2.2).toFixed(1) + ' ' + (cy - 1.4).toFixed(1) +
-            ' L' + (cx + 2.2).toFixed(1) + ' ' + (cy + 1.6).toFixed(1) +
-            '" fill="none" stroke="' + ink + '" stroke-width="0.85" stroke-linejoin="round"/>';
-        } else if (items[k] === 'batt') {
-          inds += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="7" fill="' + bg + '"/>' +
-            '<rect x="' + (cx - 5).toFixed(1) + '" y="' + (cy - 2.6).toFixed(1) + '" width="8.6" height="5.2" rx="1.3" fill="none" stroke="' + ink + '" stroke-width="0.85"/>' +
-            '<rect x="' + (cx + 4.1).toFixed(1) + '" y="' + (cy - 1.1).toFixed(1) + '" width="1.3" height="2.2" rx="0.5" fill="' + ink + '"/>' +
-            '<rect x="' + (cx - 4).toFixed(1) + '" y="' + (cy - 1.6).toFixed(1) + '" width="4.6" height="3.2" rx="0.6" fill="' + ink + '"/>';
-        } else {
-          inds += '<rect x="' + (cx - w / 2).toFixed(1) + '" y="' + (cy - 7).toFixed(1) + '" width="' + w + '" height="14" rx="7" fill="' + bg + '"/>';
-          if (settings.weatherIcon) {
-            var sx = cx - w / 2 + 7.2, sy = cy;
-            inds += '<circle cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="2.1" fill="' + ink + '"/>';
-            for (var ray = 0; ray < 8; ray++) {
-              var ra = ray * Math.PI / 4;
-              inds += '<line x1="' + (sx + Math.cos(ra) * 3.2).toFixed(1) + '" y1="' + (sy + Math.sin(ra) * 3.2).toFixed(1) +
-                '" x2="' + (sx + Math.cos(ra) * 4.4).toFixed(1) + '" y2="' + (sy + Math.sin(ra) * 4.4).toFixed(1) +
-                '" stroke="' + ink + '" stroke-width="0.9" stroke-linecap="round"/>';
-            }
-            inds += '<text x="' + (sx + 10.5).toFixed(1) + '" y="' + cy.toFixed(1) + '" dy="0.36em" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="6.6" fill="' + ink + '">21°</text>';
-          } else {
-            inds += '<text x="' + cx.toFixed(1) + '" y="' + cy.toFixed(1) + '" dy="0.36em" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="6.6" fill="' + ink + '">21°</text>';
+    // Corner indicator badges, placed in the open wedges between the X arms with the
+    // same slot table the watchface uses, so nothing sits on top of the X.
+    var SLOTS = [[-10.2, 0.84], [10.2, 0.84], [288, 0.76], [265, 0.76], [242, 0.76], [66, 0.76], [113, 0.76]];
+    var CORNER_SLOTS = { 1: [0, 2, 3, 4], 2: [1, 5, 6, 3], 3: [4, 3, 2, 5], 4: [6, 5, 4, 1] };
+    var items = [];
+    if (settings.btCorner) items.push({ kind: 'bt', corner: settings.btCorner });
+    if (settings.battCorner) items.push({ kind: 'batt', corner: settings.battCorner });
+    if (settings.weatherCorner) items.push({ kind: 'weather', corner: settings.weatherCorner });
+    var rB = 7;
+    var wxBadgeW = settings.weatherIcon ? 30 : 19;
+    var widths = items.map(function (it) { return it.kind === 'weather' ? wxBadgeW : 2 * rB; });
+    var used = {};
+    var placed = [];
+    for (var n = 0; n < items.length; n++) {
+      var pref = CORNER_SLOTS[items[n].corner] || [];
+      var chosen = -1, bx2 = 80, by2 = 80;
+      for (var pass = 0; pass < 2 && chosen < 0; pass++) {
+        var cand = pass === 0 ? pref : [0, 1, 2, 3, 4, 5, 6];
+        for (var k = 0; k < cand.length; k++) {
+          var sl = cand[k];
+          if (used[sl]) continue;
+          if (items[n].kind === 'weather' && (sl === 0 || sl === 1)) continue;
+          var rad = SLOTS[sl][0] * Math.PI / 180;
+          var rr = SLOTS[sl][1] * 76;
+          var tx = 80 + Math.sin(rad) * rr;
+          var ty = 80 - Math.cos(rad) * rr;
+          var clear = true;
+          for (var m = 0; m < placed.length; m++) {
+            var dx = tx - placed[m].x, dy = ty - placed[m].y;
+            var need = (widths[n] + placed[m].w) / 2 + 2;
+            if (dx * dx + dy * dy < need * need) { clear = false; break; }
           }
+          if (clear) { chosen = sl; bx2 = tx; by2 = ty; break; }
+        }
+      }
+      if (chosen < 0) {
+        chosen = n % 7;
+        var rad0 = SLOTS[chosen][0] * Math.PI / 180, rr0 = SLOTS[chosen][1] * 76;
+        bx2 = 80 + Math.sin(rad0) * rr0;
+        by2 = 80 - Math.cos(rad0) * rr0;
+      }
+      used[chosen] = true;
+      placed.push({ kind: items[n].kind, x: bx2, y: by2, w: widths[n] });
+    }
+    var inds = '';
+    for (var q = 0; q < placed.length; q++) {
+      var it = placed[q], cx = it.x, cy = it.y, w = it.w;
+      if (it.kind === 'bt') {
+        inds += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + rB + '" fill="' + bg + '"/>' +
+          '<path d="M' + (cx - 1.9).toFixed(1) + ' ' + (cy - 4.4).toFixed(1) +
+          ' L' + (cx + 2.2).toFixed(1) + ' ' + (cy - 1.4).toFixed(1) +
+          ' L' + (cx - 2.2).toFixed(1) + ' ' + (cy + 1.6).toFixed(1) +
+          ' L' + (cx + 2.2).toFixed(1) + ' ' + (cy + 3.6).toFixed(1) +
+          ' L' + (cx - 1.9).toFixed(1) + ' ' + (cy + 4.4).toFixed(1) +
+          ' M' + (cx - 1.9).toFixed(1) + ' ' + (cy - 4.4).toFixed(1) +
+          ' L' + (cx - 1.9).toFixed(1) + ' ' + (cy + 4.4).toFixed(1) +
+          ' M' + (cx - 2.2).toFixed(1) + ' ' + (cy - 1.4).toFixed(1) +
+          ' L' + (cx + 2.2).toFixed(1) + ' ' + (cy + 1.6).toFixed(1) +
+          '" fill="none" stroke="' + ink + '" stroke-width="0.85" stroke-linejoin="round"/>';
+      } else if (it.kind === 'batt') {
+        inds += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + rB + '" fill="' + bg + '"/>' +
+          '<rect x="' + (cx - 5).toFixed(1) + '" y="' + (cy - 2.6).toFixed(1) + '" width="8.6" height="5.2" rx="1.3" fill="none" stroke="' + ink + '" stroke-width="0.85"/>' +
+          '<rect x="' + (cx + 4.1).toFixed(1) + '" y="' + (cy - 1.1).toFixed(1) + '" width="1.3" height="2.2" rx="0.5" fill="' + ink + '"/>' +
+          '<rect x="' + (cx - 4).toFixed(1) + '" y="' + (cy - 1.6).toFixed(1) + '" width="4.6" height="3.2" rx="0.6" fill="' + ink + '"/>';
+      } else {
+        inds += '<rect x="' + (cx - w / 2).toFixed(1) + '" y="' + (cy - 7).toFixed(1) + '" width="' + w + '" height="14" rx="7" fill="' + bg + '"/>';
+        if (settings.weatherIcon) {
+          var sx = cx - w / 2 + 7.2, sy = cy;
+          inds += '<circle cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="2.1" fill="none" stroke="' + ink + '" stroke-width="0.85"/>';
+          for (var ray = 0; ray < 8; ray++) {
+            var ra = ray * Math.PI / 4;
+            inds += '<line x1="' + (sx + Math.cos(ra) * 3.2).toFixed(1) + '" y1="' + (sy + Math.sin(ra) * 3.2).toFixed(1) +
+              '" x2="' + (sx + Math.cos(ra) * 4.4).toFixed(1) + '" y2="' + (sy + Math.sin(ra) * 4.4).toFixed(1) +
+              '" stroke="' + ink + '" stroke-width="0.9" stroke-linecap="round"/>';
+          }
+          inds += '<text x="' + (sx + 10.5).toFixed(1) + '" y="' + cy.toFixed(1) + '" dy="0.36em" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="6.6" fill="' + ink + '">21°</text>';
+        } else {
+          inds += '<text x="' + cx.toFixed(1) + '" y="' + cy.toFixed(1) + '" dy="0.36em" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="6.6" fill="' + ink + '">21°</text>';
         }
       }
     }
@@ -736,19 +761,25 @@
     if (!hasBridge) return;
     if (requested && !force) return;
     requested = true;
+    var myGen = saveGen;
     sendTo('pkjs', { type: 'getSettings' }, 6000).then(function (reply) {
       if (!reply || !reply.ok) throw new Error('bad reply');
       loadedFromPhone = true;
       if (reply.color === false) isColorWatch = false;
       else if (reply.color === true) isColorWatch = true;
       if (!isColorWatch) enforceBW(settings);
-      if (!dirty && reply.settings) settings = normalize(reply.settings);
+      if (myGen === saveGen && !dirty && !saving && reply.settings) {
+        settings = normalize(reply.settings);
+      }
       palettesBuiltFor = null;
       render();
       if (!dirty) setStatus('');
     }, function () {
-      if (!loadedFromPhone) requested = false;
-      if (!dirty) setStatus('');
+      if (!loadedFromPhone) {
+        requested = false;
+        setStatus('Couldn’t reach the watch app. Retrying…', 'err');
+        setTimeout(function () { requestSettings(true); }, 2500);
+      }
     });
   }
 
@@ -759,23 +790,34 @@
       location.href = 'pebblejs://close#' + encodeURIComponent(JSON.stringify(settings));
       return;
     }
+    if (!loadedFromPhone) {
+      setStatus('Loading settings from the watch app…', 'dirty');
+      if (!requested) requestSettings(true);
+      return;
+    }
     saving = true;
     saveBtn.disabled = true;
+    var myGen = ++saveGen;
+    dirty = false;
     setStatus('Saving…');
     var payload = JSON.parse(JSON.stringify(settings));
     sendTo('pkjs', { type: 'setSettings', settings: payload }, 8000).then(function (reply) {
       saving = false;
       saveBtn.disabled = false;
-      if (reply && reply.settings) {
-        settings = normalize(reply.settings);
+      if (myGen !== saveGen) return;
+      if (!dirty) {
+        if (reply && reply.settings) settings = normalize(reply.settings);
+        palettesBuiltFor = null;
+        render();
+        flashStatus('Saved');
+      } else {
+        render();
+        setStatus('Unsaved changes', 'dirty');
       }
-      dirty = false;
-      palettesBuiltFor = null;
-      render();
-      flashStatus('Saved');
     }, function () {
       saving = false;
       saveBtn.disabled = false;
+      dirty = true;
       setStatus('Couldn’t save. Make sure the watchface is installed and try again.', 'err');
     });
   });

@@ -19,7 +19,8 @@ watchface settings page; there are no on-watch menus.
 - **Indicators**: battery, Bluetooth and weather can each be placed in any corner or turned
   off. Weather is the current temperature in °C or °F from Open-Meteo, located with the
   phone's location when the face is shown; it refreshes about every 15 minutes. A weather
-  symbol (sun, cloud, rain, snow, fog, thunder) can optionally sit beside the temperature.
+  symbol (sun, cloud, rain, snow, fog, thunder) can optionally sit beside the temperature;
+  the symbols are Lucide icons rasterised to 16/22 px bitmaps in resources/images/wx/.
 
 ## Build
 

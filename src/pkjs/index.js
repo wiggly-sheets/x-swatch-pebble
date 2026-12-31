@@ -4,7 +4,7 @@
  */
 var SETTINGS_KEY = 'xswatch.settings';
 var WEATHER_KEY = 'xswatch.weather';
-var STALE_MS = 20 * 60 * 1000;
+var STALE_MS = 14 * 60 * 1000;
 var REFRESH_MS = 15 * 60 * 1000;
 var ATTEMPT_GAP_MS = 30 * 1000;
 var BW_PLATFORMS = { aplite: true, diorite: true, flint: true };
@@ -262,7 +262,7 @@ Pebble.addEventListener('showConfiguration', function () {
     return;
   }
   Pebble.openURL(CONFIG_URL + '?s=' + encodeURIComponent(JSON.stringify(s)) +
-                 '&color=' + (isColorPlatform() ? '0' : '1'));
+                 '&color=' + (isColorPlatform() ? '1' : '0'));
 });
 
 Pebble.addEventListener('webviewclosed', function (e) {

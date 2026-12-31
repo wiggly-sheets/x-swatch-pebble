@@ -45,6 +45,166 @@
           "type": "png",
           "name": "MENU_ICON",
           "file": "icons/icon.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_CLEAR_16_BLK",
+          "file": "images/wx/wx_clear_16_blk.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_CLEAR_16_WHT",
+          "file": "images/wx/wx_clear_16_wht.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_CLEAR_22_BLK",
+          "file": "images/wx/wx_clear_22_blk.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_CLEAR_22_WHT",
+          "file": "images/wx/wx_clear_22_wht.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_PARTLY_16_BLK",
+          "file": "images/wx/wx_partly_16_blk.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_PARTLY_16_WHT",
+          "file": "images/wx/wx_partly_16_wht.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_PARTLY_22_BLK",
+          "file": "images/wx/wx_partly_22_blk.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_PARTLY_22_WHT",
+          "file": "images/wx/wx_partly_22_wht.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_CLOUD_16_BLK",
+          "file": "images/wx/wx_cloud_16_blk.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_CLOUD_16_WHT",
+          "file": "images/wx/wx_cloud_16_wht.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_CLOUD_22_BLK",
+          "file": "images/wx/wx_cloud_22_blk.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_CLOUD_22_WHT",
+          "file": "images/wx/wx_cloud_22_wht.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_FOG_16_BLK",
+          "file": "images/wx/wx_fog_16_blk.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_FOG_16_WHT",
+          "file": "images/wx/wx_fog_16_wht.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_FOG_22_BLK",
+          "file": "images/wx/wx_fog_22_blk.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_FOG_22_WHT",
+          "file": "images/wx/wx_fog_22_wht.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_DRIZZLE_16_BLK",
+          "file": "images/wx/wx_drizzle_16_blk.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_DRIZZLE_16_WHT",
+          "file": "images/wx/wx_drizzle_16_wht.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_DRIZZLE_22_BLK",
+          "file": "images/wx/wx_drizzle_22_blk.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_DRIZZLE_22_WHT",
+          "file": "images/wx/wx_drizzle_22_wht.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_RAIN_16_BLK",
+          "file": "images/wx/wx_rain_16_blk.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_RAIN_16_WHT",
+          "file": "images/wx/wx_rain_16_wht.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_RAIN_22_BLK",
+          "file": "images/wx/wx_rain_22_blk.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_RAIN_22_WHT",
+          "file": "images/wx/wx_rain_22_wht.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_SNOW_16_BLK",
+          "file": "images/wx/wx_snow_16_blk.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_SNOW_16_WHT",
+          "file": "images/wx/wx_snow_16_wht.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_SNOW_22_BLK",
+          "file": "images/wx/wx_snow_22_blk.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_SNOW_22_WHT",
+          "file": "images/wx/wx_snow_22_wht.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_THUNDER_16_BLK",
+          "file": "images/wx/wx_thunder_16_blk.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_THUNDER_16_WHT",
+          "file": "images/wx/wx_thunder_16_wht.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_THUNDER_22_BLK",
+          "file": "images/wx/wx_thunder_22_blk.png"
+        },
+        {
+          "type": "png",
+          "name": "WX_THUNDER_22_WHT",
+          "file": "images/wx/wx_thunder_22_wht.png"
         }
       ]
     },

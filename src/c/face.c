@@ -83,6 +83,7 @@ static void draw_text_call(GContext *ctx, const char *text, GFont font, GRect bo
   graphics_draw_text(ctx, text, font, box, GTextOverflowModeFill, align, NULL);
 }
 
+#if !defined(PBL_ROUND)
 static void draw_text_in(GContext *ctx, const char *text, GFont font, GColor color, GRect box,
                          GTextAlignment align) {
   GSize ts = measure_text(text, font);
@@ -90,6 +91,7 @@ static void draw_text_in(GContext *ctx, const char *text, GFont font, GColor col
   graphics_context_set_text_color(ctx, color);
   draw_text_call(ctx, text, font, GRect(box.origin.x, ty, box.size.w, ts.h + 6), align, NULL);
 }
+#endif
 
 #if defined(PBL_ROUND)
 static void draw_text_centre(GContext *ctx, const char *text, GFont font, GColor color, int cx,
@@ -294,7 +296,7 @@ static void draw_hub(GContext *ctx, int cx, int cy, int R) {
 
 // ---------------------------------------------------------------- weather symbols
 
-enum { WX_NONE = -1, WX_CLEAR, WX_PARTLY, WX_CLOUD, WX_FOG, WX_DRIZZLE, WX_RAIN, WX_SNOW, WX_THUNDER };
+enum { WX_NONE = -1, WX_CLEAR, WX_PARTLY, WX_CLOUD, WX_FOG, WX_DRIZZLE, WX_RAIN, WX_SNOW, WX_THUNDER, WX_KIND_COUNT };
 
 static int weather_kind(int code) {
   switch (code) {
@@ -310,122 +312,43 @@ static int weather_kind(int code) {
   }
 }
 
-static void wx_sun(GContext *ctx, int x, int y, int size, GColor ink) {
-  int cx = x + size / 2, cy = y + size / 2;
-  int r = size * 19 / 100;
-  if (r < 1) r = 1;
-  graphics_context_set_fill_color(ctx, ink);
-  graphics_fill_circle(ctx, GPoint(cx, cy), r);
-  graphics_context_set_stroke_color(ctx, ink);
-  graphics_context_set_stroke_width(ctx, size >= 20 ? 2 : 1);
-  int r1 = size * 33 / 100, r2 = size * 47 / 100;
-  for (int i = 0; i < 8; i++) {
-    int32_t a = i * (TRIG_MAX_ANGLE / 8);
-    int sx = cx + (int)((int64_t)sin_lookup(a) * r1 / TRIG_MAX_ANGLE);
-    int sy = cy - (int)((int64_t)cos_lookup(a) * r1 / TRIG_MAX_ANGLE);
-    int ex = cx + (int)((int64_t)sin_lookup(a) * r2 / TRIG_MAX_ANGLE);
-    int ey = cy - (int)((int64_t)cos_lookup(a) * r2 / TRIG_MAX_ANGLE);
-    graphics_draw_line(ctx, GPoint(sx, sy), GPoint(ex, ey));
-  }
-  graphics_context_set_stroke_width(ctx, 1);
-}
+// Weather icons: Lucide (ISC licence, https://lucide.dev) rasterised to 16 px and 22 px
+// in black and white; see tools/README for the exact source list.
+static const uint32_t k_wx_16_blk[WX_KIND_COUNT] = {
+    RESOURCE_ID_WX_CLEAR_16_BLK,  RESOURCE_ID_WX_PARTLY_16_BLK, RESOURCE_ID_WX_CLOUD_16_BLK,
+    RESOURCE_ID_WX_FOG_16_BLK,    RESOURCE_ID_WX_DRIZZLE_16_BLK, RESOURCE_ID_WX_RAIN_16_BLK,
+    RESOURCE_ID_WX_SNOW_16_BLK,   RESOURCE_ID_WX_THUNDER_16_BLK,
+};
+static const uint32_t k_wx_16_wht[WX_KIND_COUNT] = {
+    RESOURCE_ID_WX_CLEAR_16_WHT,  RESOURCE_ID_WX_PARTLY_16_WHT, RESOURCE_ID_WX_CLOUD_16_WHT,
+    RESOURCE_ID_WX_FOG_16_WHT,    RESOURCE_ID_WX_DRIZZLE_16_WHT, RESOURCE_ID_WX_RAIN_16_WHT,
+    RESOURCE_ID_WX_SNOW_16_WHT,   RESOURCE_ID_WX_THUNDER_16_WHT,
+};
+static const uint32_t k_wx_22_blk[WX_KIND_COUNT] = {
+    RESOURCE_ID_WX_CLEAR_22_BLK,  RESOURCE_ID_WX_PARTLY_22_BLK, RESOURCE_ID_WX_CLOUD_22_BLK,
+    RESOURCE_ID_WX_FOG_22_BLK,    RESOURCE_ID_WX_DRIZZLE_22_BLK, RESOURCE_ID_WX_RAIN_22_BLK,
+    RESOURCE_ID_WX_SNOW_22_BLK,   RESOURCE_ID_WX_THUNDER_22_BLK,
+};
+static const uint32_t k_wx_22_wht[WX_KIND_COUNT] = {
+    RESOURCE_ID_WX_CLEAR_22_WHT,  RESOURCE_ID_WX_PARTLY_22_WHT, RESOURCE_ID_WX_CLOUD_22_WHT,
+    RESOURCE_ID_WX_FOG_22_WHT,    RESOURCE_ID_WX_DRIZZLE_22_WHT, RESOURCE_ID_WX_RAIN_22_WHT,
+    RESOURCE_ID_WX_SNOW_22_WHT,   RESOURCE_ID_WX_THUNDER_22_WHT,
+};
 
-static void wx_cloud(GContext *ctx, int x, int y, int w, int h, GColor ink) {
-  int base = y + h * 72 / 100;
-  int r1 = w * 15 / 100, r2 = w * 21 / 100, r3 = w * 14 / 100;
-  if (r1 < 2) r1 = 2;
-  if (r2 < 2) r2 = 2;
-  if (r3 < 2) r3 = 2;
-  if (base - 2 * r2 < y) {
-    r2 = (base - y) / 2;
-    if (r2 < 2) r2 = 2;
-  }
-  int c1x = x + w * 30 / 100, c2x = x + w * 50 / 100, c3x = x + w * 71 / 100;
-  graphics_context_set_fill_color(ctx, ink);
-  graphics_fill_circle(ctx, GPoint(c1x, base - r1), r1);
-  graphics_fill_circle(ctx, GPoint(c2x, base - r2), r2);
-  graphics_fill_circle(ctx, GPoint(c3x, base - r3), r3);
-  graphics_fill_rect(ctx, GRect(c1x, base - r1, c3x - c1x, r1), 0, GCornerNone);
-}
-
-static void draw_weather_symbol(GContext *ctx, int x, int y, int w, int h, int kind, GColor ink) {
-  if (kind == WX_NONE || w < 4 || h < 4) return;
-  graphics_context_set_stroke_color(ctx, ink);
-  graphics_context_set_fill_color(ctx, ink);
-  graphics_context_set_stroke_width(ctx, 1);
-  int s = w < h ? w : h;
-  switch (kind) {
-    case WX_CLEAR:
-      wx_sun(ctx, x + (w - s) / 2, y + (h - s) / 2, s, ink);
-      break;
-    case WX_PARTLY: {
-      int sun = s * 60 / 100;
-      wx_sun(ctx, x, y, sun, ink);
-      wx_cloud(ctx, x + w * 26 / 100, y + h * 30 / 100, w * 74 / 100, h * 70 / 100, ink);
-      break;
-    }
-    case WX_CLOUD:
-      wx_cloud(ctx, x, y + h * 6 / 100, w, h * 88 / 100, ink);
-      break;
-    case WX_FOG: {
-      int y1 = y + h * 30 / 100, y2 = y + h * 50 / 100, y3 = y + h * 70 / 100;
-      graphics_draw_line(ctx, GPoint(x + w * 6 / 100, y1), GPoint(x + w * 94 / 100, y1));
-      graphics_draw_line(ctx, GPoint(x, y2), GPoint(x + w * 80 / 100, y2));
-      graphics_draw_line(ctx, GPoint(x + w * 16 / 100, y3), GPoint(x + w, y3));
-      break;
-    }
-    default: {
-      int ch = h * 62 / 100;
-      wx_cloud(ctx, x, y, w, ch, ink);
-      int base = y + ch * 72 / 100;
-      int top = base + (y + h - base) * 12 / 100;
-      int bot = y + h;
-      if (kind == WX_DRIZZLE) {
-        int r = s * 7 / 100;
-        if (r < 1) r = 1;
-        graphics_context_set_fill_color(ctx, ink);
-        graphics_fill_circle(ctx, GPoint(x + w * 30 / 100, top + r), r);
-        graphics_fill_circle(ctx, GPoint(x + w * 50 / 100, top + r + 1), r);
-        graphics_fill_circle(ctx, GPoint(x + w * 70 / 100, top + r), r);
-      } else if (kind == WX_RAIN) {
-        graphics_context_set_stroke_color(ctx, ink);
-        graphics_context_set_stroke_width(ctx, s >= 20 ? 2 : 1);
-        for (int i = 0; i < 3; i++) {
-          int px0 = x + w * (30 + 20 * i) / 100;
-          graphics_draw_line(ctx, GPoint(px0, top), GPoint(px0 - w * 7 / 100, bot));
-        }
-      } else if (kind == WX_SNOW) {
-        graphics_context_set_stroke_color(ctx, ink);
-        int my = (top + bot) / 2;
-        int len = (bot - top) / 2;
-        if (len < 2) len = 2;
-        for (int i = 0; i < 3; i++) {
-          int mx = x + w * (30 + 20 * i) / 100;
-          graphics_draw_line(ctx, GPoint(mx - len, my), GPoint(mx + len, my));
-          graphics_draw_line(ctx, GPoint(mx, my - len), GPoint(mx, my + len));
-        }
-      } else if (kind == WX_THUNDER) {
-        int dh = bot - top;
-        if (dh < 3) dh = 3;
-        GPoint bolt[6] = {
-            GPoint(x + w * 58 / 100, top),
-            GPoint(x + w * 34 / 100, top + dh * 55 / 100),
-            GPoint(x + w * 48 / 100, top + dh * 55 / 100),
-            GPoint(x + w * 40 / 100, bot),
-            GPoint(x + w * 68 / 100, top + dh * 38 / 100),
-            GPoint(x + w * 54 / 100, top + dh * 38 / 100),
-        };
-        GPathInfo info = {.num_points = 6, .points = bolt};
-        GPath *path = gpath_create(&info);
-        if (path) {
-          gpath_draw_filled(ctx, path);
-          gpath_destroy(path);
-        }
-      }
-      break;
-    }
-  }
-  graphics_context_set_stroke_width(ctx, 1);
+// Draws a square weather icon with its top-left corner at (x, y). Sizes below 19 px use
+// the 16 px bitmaps, larger sizes the 22 px bitmaps, so nothing is resampled on the watch.
+static void draw_weather_symbol(GContext *ctx, int x, int y, int size, int kind, GColor ink) {
+  if (kind < 0 || kind >= WX_KIND_COUNT) return;
+  bool white = gcolor_equal(ink, GColorWhite);
+  bool large = size >= 19;
+  const uint32_t *table = large ? (white ? k_wx_22_wht : k_wx_22_blk)
+                                : (white ? k_wx_16_wht : k_wx_16_blk);
+  GBitmap *bmp = gbitmap_create_with_resource(table[kind]);
+  if (!bmp) return;
+  graphics_context_set_compositing_mode(ctx, GCompOpSet);
+  graphics_draw_bitmap_in_rect(ctx, bmp, GRect(x, y, size, size));
+  graphics_context_set_compositing_mode(ctx, GCompOpAssign);
+  gbitmap_destroy(bmp);
 }
 
 // ---------------------------------------------------------------- round layout
@@ -507,17 +430,48 @@ static void draw_date_round(GContext *ctx, const struct tm *now, int cx, int cy,
   graphics_context_set_stroke_color(ctx, GColorDarkGray);
   graphics_context_set_stroke_width(ctx, 1);
   graphics_draw_round_rect(ctx, box, radius);
-  draw_text_in(ctx, buf, font, GColorBlack, box, GTextAlignmentCenter);
+  // GOTHIC_14_BOLD digits are 9 px tall and sit about 5 px below the top of a text box;
+  // place the box so the digits are centred in the window.
+  int ty = box.origin.y + (box.size.h - 9) / 2 - 5;
+  graphics_context_set_text_color(ctx, GColorBlack);
+  draw_text_call(ctx, buf, font, GRect(box.origin.x, ty, box.size.w, ts.h + 6),
+                 GTextAlignmentCenter, NULL);
 }
 
-static int corner_angle_deg(uint8_t corner) {
-  switch (corner) {
-    case XS_CORNER_TL: return -45;
-    case XS_CORNER_TR: return 45;
-    case XS_CORNER_BL: return -135;
-    case XS_CORNER_BR: return 135;
-    default: return 0;
-  }
+
+// White-space slots on the round dial: the X leaves four open wedges, and the bottom
+// (wordmark) and right (date window) wedges are partly taken. Indicators are only ever
+// placed in these free areas so they never sit on top of the X.
+typedef struct {
+  int16_t angle10;  // compass degrees from 12 o'clock, clockwise, in tenths
+  uint16_t r1000;   // thousandths of the dial radius
+} IndSlot;
+
+static const IndSlot k_slots[7] = {
+    {-102, 840},  // 0: top wedge, left of 12
+    {102, 840},   // 1: top wedge, right of 12
+    {2880, 760},  // 2: left wedge, upper
+    {2650, 760},  // 3: left wedge, middle
+    {2420, 760},  // 4: left wedge, lower
+    {660, 760},   // 5: right wedge, above the date window
+    {1130, 760},  // 6: right wedge, below the date window
+};
+
+// Preferred slots per corner setting (index = XS_CORNER_*).
+static const int8_t k_corner_slots[5][4] = {
+    {-1, -1, -1, -1},
+    {0, 2, 3, 4},  // top left
+    {1, 5, 6, 3},  // top right
+    {4, 3, 2, 5},  // bottom left
+    {6, 5, 4, 1},  // bottom right
+};
+static const int8_t k_any_slot[7] = {0, 1, 2, 3, 4, 5, 6};
+
+static void slot_centre(const IndSlot *slot, int cx, int cy, int R, int *x, int *y) {
+  int32_t a = (int32_t)slot->angle10 * TRIG_MAX_ANGLE / 3600;
+  int r0 = (int)((int64_t)R * slot->r1000 / 1000);
+  *x = cx + (int)((int64_t)sin_lookup(a) * r0 / TRIG_MAX_ANGLE);
+  *y = cy - (int)((int64_t)cos_lookup(a) * r0 / TRIG_MAX_ANGLE);
 }
 
 static void draw_indicators_round(GContext *ctx, int cx, int cy, int R, bool large,
@@ -528,67 +482,98 @@ static void draw_indicators_round(GContext *ctx, int cx, int cy, int R, bool lar
   GSize ts = measure_text(temp, wfont);
   int r_b = (R * 115 + 500) / 1000;
   if (r_b < 8) r_b = 8;
-  int r0 = (R * 72) / 100;
   int gap = large ? 4 : 3;
   int pad = r_b / 2 + 1;
   bool wx_icon = g_settings.weather_icon && g_weather_valid && weather_kind(g_weather_code) != WX_NONE;
-  int wx_icon_size = wx_icon ? r_b * 14 / 10 : 0;
-  int wx_gap = wx_icon ? 3 : 0;
+  int wx_icon_size = wx_icon ? (r_b >= 13 ? 22 : 16) : 0;
+  int wx_gap = wx_icon ? 4 : 0;
   int w_badge[3] = {2 * r_b, 2 * r_b, wx_icon_size + wx_gap + ts.w + 2 * pad};
   uint8_t corners[3] = {g_settings.bt_corner, g_settings.batt_corner, g_settings.weather_corner};
   GColor bg = bg_color();
   GColor ink = ink_color();
 
-  for (int c = 1; c <= 4; c++) {
-    int ids[3];
-    int count = 0;
-    for (int i = 0; i < 3; i++) {
-      if (corners[i] == c) ids[count++] = i;
-    }
-    if (count == 0) continue;
-    int total = 0;
-    for (int i = 0; i < count; i++) total += w_badge[ids[i]];
-    total += gap * (count - 1);
-    int base_deg = corner_angle_deg((uint8_t)c);
-    int pos = 0;
-    for (int i = 0; i < count; i++) {
-      int id = ids[i];
-      int w = w_badge[id];
-      int centre_along = pos + w / 2 - total / 2;
-      pos += w + gap;
-      int32_t angle = (int32_t)base_deg * TRIG_MAX_ANGLE / 360 +
-                      (int32_t)((int64_t)centre_along * TRIG_MAX_ANGLE * 1000 / (6283 * r0));
-      int bx = cx + (int)((int64_t)sin_lookup(angle) * r0 / TRIG_MAX_ANGLE);
-      int by = cy - (int)((int64_t)cos_lookup(angle) * r0 / TRIG_MAX_ANGLE);
-      // Badge in the dial background colour so the glyph stays readable over the X.
-      graphics_context_set_fill_color(ctx, bg);
-      if (id == 2) {
-        graphics_fill_rect(ctx, GRect(bx - w / 2, by - r_b, w, 2 * r_b), r_b, GCornersAll);
-      } else {
-        graphics_fill_circle(ctx, GPoint(bx, by), r_b);
+  int ids[3];
+  int count = 0;
+  for (int i = 0; i < 3; i++) {
+    if (corners[i] != XS_CORNER_OFF) ids[count++] = i;
+  }
+  if (count == 0) return;
+
+  bool used[7] = {false};
+  int px_[3] = {0}, py_[3] = {0};
+  for (int n = 0; n < count; n++) {
+    int id = ids[n];
+    int chosen = -1;
+    int sx = cx, sy = cy;
+    for (int pass = 0; pass < 2 && chosen < 0; pass++) {
+      int len = (pass == 0) ? 4 : 7;
+      for (int k = 0; k < len; k++) {
+        int s = (pass == 0) ? k_corner_slots[corners[id]][k] : k_any_slot[k];
+        if (s < 0 || used[s]) continue;
+        // The weather capsule is too wide for the narrow top wedge.
+        if (id == 2 && (s == 0 || s == 1)) continue;
+        int x, y;
+        slot_centre(&k_slots[s], cx, cy, R, &x, &y);
+        bool clear = true;
+        for (int m = 0; m < n; m++) {
+          int dx = x - px_[m], dy = y - py_[m];
+          int need = (w_badge[id] + w_badge[ids[m]]) / 2 + gap;
+          if (dx * dx + dy * dy < need * need) {
+            clear = false;
+            break;
+          }
+        }
+        if (clear) {
+          chosen = s;
+          sx = x;
+          sy = y;
+          break;
+        }
       }
-      if (id == 0) {
-        int bh = (int)((int64_t)R * 17 / 100);
-        draw_bt_icon(ctx, bx, by, bh, bt_connected, ink);
-      } else if (id == 1) {
-        int bw = (int)((int64_t)R * 20 / 100);
-        int bh = (int)((int64_t)R * 95 / 1000);
-        if (bw < 10) bw = 10;
-        if (bh < 5) bh = 5;
-        draw_battery_icon(ctx, bx - bw / 2, by - bh / 2, bw, bh, battery_percent, ink);
-      } else if (wx_icon) {
+    }
+    if (chosen < 0) {
+      chosen = k_any_slot[n % 7];
+      slot_centre(&k_slots[chosen], cx, cy, R, &sx, &sy);
+    }
+    used[chosen] = true;
+    px_[n] = sx;
+    py_[n] = sy;
+  }
+
+  for (int n = 0; n < count; n++) {
+    int id = ids[n];
+    int w = w_badge[id];
+    int bx = px_[n], by = py_[n];
+    // Badge in the dial background colour so the glyph stays readable in the wedge.
+    graphics_context_set_fill_color(ctx, bg);
+    if (id == 2) {
+      graphics_fill_rect(ctx, GRect(bx - w / 2, by - r_b, w, 2 * r_b), r_b, GCornersAll);
+      if (wx_icon) {
         int ix = bx - w / 2 + pad;
-        draw_weather_symbol(ctx, ix, by - wx_icon_size / 2, wx_icon_size, wx_icon_size,
+        draw_weather_symbol(ctx, ix, by - wx_icon_size / 2, wx_icon_size,
                             weather_kind(g_weather_code), ink);
-        graphics_context_set_text_color(ctx, ink);
-        draw_text_call(ctx, temp, wfont,
-                       GRect(ix + wx_icon_size + wx_gap, by - ts.h / 2, ts.w + 2, ts.h + 6),
+      }
+    } else {
+      graphics_fill_circle(ctx, GPoint(bx, by), r_b);
+    }
+    if (id == 0) {
+      int bh = (int)((int64_t)R * 17 / 100);
+      draw_bt_icon(ctx, bx, by, bh, bt_connected, ink);
+    } else if (id == 1) {
+      int bw = (int)((int64_t)R * 20 / 100);
+      int bh = (int)((int64_t)R * 95 / 1000);
+      if (bw < 10) bw = 10;
+      if (bh < 5) bh = 5;
+      draw_battery_icon(ctx, bx - bw / 2, by - bh / 2, bw, bh, battery_percent, ink);
+    } else {
+      graphics_context_set_text_color(ctx, ink);
+      if (wx_icon) {
+        int tx = bx - w / 2 + pad + wx_icon_size + wx_gap;
+        draw_text_call(ctx, temp, wfont, GRect(tx, by - ts.h / 2, ts.w + 4, ts.h + 6),
                        GTextAlignmentLeft, NULL);
       } else {
-        graphics_context_set_text_color(ctx, ink);
-        draw_text_call(ctx, temp, wfont,
-                           GRect(bx - w / 2, by - ts.h / 2, w, ts.h + 6), GTextAlignmentCenter,
-                           NULL);
+        draw_text_call(ctx, temp, wfont, GRect(bx - w / 2, by - ts.h / 2, w, ts.h + 6),
+                       GTextAlignmentCenter, NULL);
       }
     }
   }
@@ -749,14 +734,23 @@ static void draw_indicators_rect(GContext *ctx, int w, int h, int ox, int oy, in
   int bt_w = (8 * s1000 + 500) / 1000;
   int bt_h = (12 * s1000 + 500) / 1000;
   bool wx_icon = g_settings.weather_icon && g_weather_valid && weather_kind(g_weather_code) != WX_NONE;
-  int icon_h = (14 * s1000 + 500) / 1000;
-  int icon_w = (16 * s1000 + 500) / 1000;
+  int icon_size = large ? 22 : 16;
   int icon_gap = (4 * s1000 + 500) / 1000;
-  int wx_w = ts.w + (wx_icon ? icon_w + icon_gap : 0);
+  int wx_w = ts.w + (wx_icon ? icon_size + icon_gap : 0);
   int left = ox + (3 * s1000 + 500) / 1000;
   int right = ox + (141 * s1000 + 500) / 1000;
   int top_cy = oy + (9 * s1000 + 500) / 1000;
   int bot_cy = oy + (159 * s1000 + 500) / 1000;
+  // The wordmark and SWISS mark own the middle of the bottom edge, so bottom-corner
+  // indicators stay in the side zones and wrap onto two compact rows when needed.
+  int keep_left = ox + (42 * s1000 + 500) / 1000;
+  int keep_right = ox + (101 * s1000 + 500) / 1000;
+  int bot_row0 = oy + (149 * s1000 + 500) / 1000;
+  int bot_row1 = oy + (161 * s1000 + 500) / 1000;
+  int compact_icon = large ? 16 : 12;
+  int compact_batt_w = large ? 24 : 19;
+  int compact_batt_h = large ? 11 : 8;
+  int compact_bt_h = large ? 15 : 11;
   (void)w;
   (void)h;
   uint8_t corners[3] = {g_settings.bt_corner, g_settings.batt_corner, g_settings.weather_corner};
@@ -782,29 +776,63 @@ static void draw_indicators_rect(GContext *ctx, int w, int h, int ox, int oy, in
     if (count == 0) continue;
     bool is_left = (c == XS_CORNER_TL || c == XS_CORNER_BL);
     bool is_top = (c == XS_CORNER_TL || c == XS_CORNER_TR);
-    int cy = is_top ? top_cy : bot_cy;
+
+    int total = 0;
+    for (int i = 0; i < count; i++) total += widths[i] + (i ? gap : 0);
+    bool two_rows = false;
+    if (!is_top) {
+      int avail = is_left ? (keep_left - left) : (right - keep_right);
+      two_rows = total > avail;
+    }
+    int row = 0;
     int cursor = is_left ? left : right;
     for (int i = 0; i < count; i++) {
       int item_w = widths[i];
+      int cy;
       int x;
       if (is_left) {
+        if (two_rows && row == 0 && cursor > left && cursor + item_w > keep_left) {
+          row = 1;
+          cursor = left;
+        }
         x = cursor;
         cursor += item_w + gap;
       } else {
+        if (two_rows && row == 0 && cursor < right && cursor - item_w < keep_right) {
+          row = 1;
+          cursor = right;
+        }
         x = cursor - item_w;
         cursor -= item_w + gap;
       }
+      if (is_top) {
+        cy = top_cy;
+      } else if (two_rows) {
+        cy = row == 0 ? bot_row0 : bot_row1;
+      } else {
+        cy = bot_cy;
+      }
+      int ih = icon_size, ibw = batt_w, ibh = batt_h, ibth = bt_h;
+      int itw = item_w, igap = icon_gap, iw = icon_size;
+      if (two_rows) {
+        ih = compact_icon;
+        ibw = compact_batt_w;
+        ibh = compact_batt_h;
+        ibth = compact_bt_h;
+        igap = 2;
+        iw = compact_icon;
+        itw = ts.w + (wx_icon ? compact_icon + igap : 0);
+      }
       if (ids[i] == 0) {
-        draw_bt_icon(ctx, x + item_w / 2, cy, bt_h, bt_connected, ink);
+        draw_bt_icon(ctx, x + item_w / 2, cy, ibth, bt_connected, ink);
       } else if (ids[i] == 1) {
-        draw_battery_icon(ctx, x, cy - batt_h / 2, batt_w, batt_h, battery_percent, ink);
+        draw_battery_icon(ctx, x, cy - ibh / 2, ibw, ibh, battery_percent, ink);
       } else if (wx_icon) {
-        draw_weather_symbol(ctx, x, cy - icon_h / 2, icon_w, icon_h, weather_kind(g_weather_code),
-                            ink);
-        draw_text_in(ctx, temp, wfont, ink, GRect(x + icon_w + icon_gap, cy - 24, ts.w + 4, 48),
+        draw_weather_symbol(ctx, x, cy - ih / 2, ih, weather_kind(g_weather_code), ink);
+        draw_text_in(ctx, temp, wfont, ink, GRect(x + iw + igap, cy - 24, ts.w + 4, 48),
                      GTextAlignmentLeft);
       } else {
-        draw_text_in(ctx, temp, wfont, ink, GRect(x, cy - 24, item_w + 2, 48),
+        draw_text_in(ctx, temp, wfont, ink, GRect(x, cy - 24, itw + 2, 48),
                      GTextAlignmentCenter);
       }
     }

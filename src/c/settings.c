@@ -52,8 +52,8 @@ void xs_settings_sanitize(XsSettings *s) {
 
 bool xs_settings_from_blob(XsSettings *s, const uint8_t *blob, size_t len) {
   // 16-byte blobs are the older layout without the weather symbol flag.
-  if (!blob || blob[0] != XS_BLOB_VERSION) return false;
-  if (len != XS_BLOB_LEN && len != XS_BLOB_LEN - 1) return false;
+  if (!blob || (len != XS_BLOB_LEN && len != XS_BLOB_LEN - 1)) return false;
+  if (blob[0] != XS_BLOB_VERSION) return false;
   s->show_seconds = blob[1];
   s->date_mode = blob[2];
   s->batt_corner = blob[3];
