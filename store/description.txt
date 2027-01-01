@@ -1,4 +1,4 @@
-X-Rated — the 1987 Swatch X-Rated brought up to date for every Pebble. Inspired by the classic Swatch X-Rated from 1987 and the original X Swatch watchface by manofconviction (2014): white dial, bold X running to the rim, the swatch / SWISS wordmark, white hands and a red seconds hand. Faithful 144×168 layout on Pebble Classic, Steel, Pebble 2, Time and 2 Duo; scaled for Pebble Time 2; a round-dial design for Pebble Time Round and Round 2.
+X-Rated — the 1987 Swatch X-Rated brought up to date for every Pebble. Inspired by the classic Swatch X-Rated (1987) and the original X Swatch face by manofconviction (2014): white dial, bold X running to the rim, the swatch / SWISS wordmark, white hands and a red seconds hand. Faithful 144×168 layout on Pebble Classic, Steel, Pebble 2, Time and 2 Duo; scaled for Pebble Time 2; a round-dial design for Pebble Time Round and Round 2.
 
 Everything is set from the watchface's settings page in the Pebble app — no on-watch menus:
 - Presets: Classic, Purple and Night.
@@ -7,8 +7,8 @@ Everything is set from the watchface's settings page in the Pebble app — no on
 - Seconds hand: off, always on, or only while the watch is lit up/active (backlight, button press or tap) for 5-60 seconds.
 - Indicators can also sit beside, above or below the date, or in the 3 o'clock date spot when the date is off; a lone top or bottom indicator is centred automatically.
 - Logo: swatch SWISS, pebble OS, or hidden.
-- Indicators: battery, Bluetooth and weather can each go in any corner, on the left side, or be turned off. Round faces keep them in the open gaps beside the X so nothing covers it. Battery percentage can sit above, below, left or right of the icon.
-- Weather: current temperature from Open-Meteo using your phone's location — °C or °F, with or without the unit letter, and with an optional weather symbol (sun, partly cloudy, cloud, fog, drizzle, rain, snow, thunder); refreshed about every 15 minutes.
+- Indicators: battery, Bluetooth and weather can each go in any corner, on the left side, or be turned off. Round faces keep them in the gaps beside the X. Battery percentage can sit above, below, left or right of the icon.
+- Weather: current temperature from Open-Meteo using your phone's location — °C/°F, optional unit letter and weather symbol; refreshed every ~15 minutes.
 - Top text: off, © PEBBLE 2027, or © 1987 SWATCH AG as on the original — curved near the rim on round watches.
 
-Weather data by Open-Meteo.com; location is only used for the weather.
+Weather data by Open-Meteo.com; location only used for weather.
