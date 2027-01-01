@@ -406,6 +406,33 @@ static void draw_weather_symbol(GContext *ctx, int x, int y, int size, int kind,
   gbitmap_destroy(bmp);
 }
 
+static bool box_clear_of_x_and_rim(int sx, int sy, int w, int h, int cx, int cy, int R,
+                                   int sw, int sh) {
+  int arm_half = R * 195 / 1000 + 2;
+  int hw = w / 2, hh = h / 2;
+  int xs[4] = {-hw, hw, -hw, hw};
+  int ys[4] = {-hh, -hh, hh, hh};
+  for (int i = 0; i < 4; i++) {
+    int px_ = sx + xs[i], py_ = sy + ys[i];
+    int dx = px_ - cx, dy = py_ - cy;
+    if (sw > 0) {
+      if (px_ < 2 || px_ > sw - 2 || py_ < 2 || py_ > sh - 2) return false;
+    } else {
+      int lim = R - 2;
+      if ((int64_t)dx * dx + (int64_t)dy * dy > (int64_t)lim * lim) return false;
+    }
+    if (dy >= -R * 75 / 100 && dy <= R * 75 / 100) {
+      int ax = dx * 8434 / 10000, ay = dy * 5373 / 10000;
+      int p1 = ax - ay;
+      if (p1 < 0) p1 = -p1;
+      int p2 = ax + ay;
+      if (p2 < 0) p2 = -p2;
+      if (p1 < arm_half || p2 < arm_half) return false;
+    }
+  }
+  return true;
+}
+
 // ---------------------------------------------------------------- round layout
 
 #if defined(PBL_ROUND)
@@ -527,13 +554,17 @@ static const IndSlot k_slots[10] = {
 };
 
 // Preferred slots per position setting (index = XS_CORNER_*).
-static const int8_t k_corner_slots[6][4] = {
+static const int8_t k_corner_slots[10][4] = {
     {-1, -1, -1, -1},
     {0, 2, 3, 4},  // top left
     {1, 5, 6, 3},  // top right
     {4, 3, 2, 5},  // bottom left
     {6, 5, 4, 1},  // bottom right
     {3, 2, 4, 5},  // left side (9 o'clock)
+    {2, 3, 4, 0},  // left of date fallback
+    {5, 6, 3, 1},  // right of date fallback
+    {5, 3, 2, 1},  // above date fallback
+    {6, 4, 2, 3},  // below date fallback
 };
 static const int8_t k_any_slot[10] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
 
@@ -545,7 +576,7 @@ static void slot_centre(const IndSlot *slot, int cx, int cy, int R, int *x, int 
 }
 
 static void draw_indicators_round(GContext *ctx, int cx, int cy, int R, bool large,
-                                  bool bt_connected, int battery_percent) {
+                                  const struct tm *now, bool bt_connected, int battery_percent) {
   GFont wfont = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
   GFont pfont = fonts_get_system_font(large ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_09);
   char temp[16];
@@ -586,6 +617,30 @@ static void draw_indicators_round(GContext *ctx, int cx, int cy, int R, bool lar
   GColor bg = bg_color();
   GColor ink = ink_color();
 
+  GRect date_r = GRect(0, 0, 0, 0);
+  bool has_date = (g_settings.date_mode != XS_DATE_OFF);
+  if (has_date) {
+    char dbuf[24];
+    if (format_date(dbuf, sizeof(dbuf), now, g_settings.date_mode)) {
+      GFont dfont = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
+      GSize dts = measure_text(dbuf, dfont);
+      int wh = (R * 140 + 500) / 1000;
+      if (wh < 13) wh = 13;
+      int ww = dts.w + 2 * (wh / 3);
+      int anchor = cx + (R * 620 + 500) / 1000;
+      int x0 = anchor - ww / 2;
+      int minx = cx + (R * 22) / 100;
+      if (x0 < minx) x0 = minx;
+      int x1 = x0 + ww, maxx = cx + R - 3;
+      if (x1 > maxx) {
+        x1 = maxx;
+        x0 = x1 - ww;
+      }
+      date_r = GRect(x0, cy - wh / 2, ww, wh);
+    } else {
+      has_date = false;
+    }
+  }
   int ids[3];
   int count = 0;
   int top_count = 0, bottom_count = 0;
@@ -604,8 +659,41 @@ static void draw_indicators_round(GContext *ctx, int cx, int cy, int R, bool lar
     int id = ids[n];
     int chosen = -1;
     int sx = cx, sy = cy;
-    int pref[6], plen = 0;
     uint8_t corner = corners[id];
+    // Date-relative positions: beside / above / below the date, or the 3 o'clock spot when off.
+    if (corner >= XS_CORNER_DATE_LEFT) {
+      int hw = box_w[id] / 2, hh = box_h[id] / 2, tx, ty;
+      if (!has_date) {
+        tx = cx + (R * 620 + 500) / 1000;
+        ty = cy;
+      } else if (corner == XS_CORNER_DATE_LEFT) {
+        tx = date_r.origin.x - 3 - hw;
+        ty = cy;
+      } else if (corner == XS_CORNER_DATE_RIGHT) {
+        tx = date_r.origin.x + date_r.size.w + 3 + hw;
+        ty = cy;
+      } else if (corner == XS_CORNER_DATE_ABOVE) {
+        tx = date_r.origin.x + date_r.size.w / 2;
+        ty = date_r.origin.y - 3 - hh;
+      } else {
+        tx = date_r.origin.x + date_r.size.w / 2;
+        ty = date_r.origin.y + date_r.size.h + 3 + hh;
+      }
+      bool ok = box_clear_of_x_and_rim(tx, ty, box_w[id], box_h[id], cx, cy, R, 0, 0);
+      for (int q = 0; ok && q < n; q++) {
+        int wq = box_w[id] > box_h[id] ? box_w[id] : box_h[id];
+        int wm = box_w[ids[q]] > box_h[ids[q]] ? box_w[ids[q]] : box_h[ids[q]];
+        int need = (wq + wm) / 2 + gap;
+        int dx = tx - px_[q], dy = ty - py_[q];
+        if (dx * dx + dy * dy < need * need) ok = false;
+      }
+      if (ok) {
+        chosen = 100;
+        sx = tx;
+        sy = ty;
+      }
+    }
+    int pref[6], plen = 0;
     bool corner_top = (corner == XS_CORNER_TL || corner == XS_CORNER_TR);
     bool corner_bottom = (corner == XS_CORNER_BL || corner == XS_CORNER_BR);
     // A lone widget in the top or bottom row sits centred instead of off to one side.
@@ -665,7 +753,7 @@ static void draw_indicators_round(GContext *ctx, int cx, int cy, int R, bool lar
         else if (sx > hi) sx = hi;
       }
     }
-    used[chosen] = true;
+    if (chosen >= 0 && chosen < 10) used[chosen] = true;
     px_[n] = sx;
     py_[n] = sy;
   }
@@ -742,7 +830,7 @@ static void draw_round(GContext *ctx, GRect bounds, const struct tm *now, bool b
   if (g_settings.top_text != XS_TOP_OFF) draw_top_text_round(ctx, cx, cy, R, ink);
   draw_wordmark_round(ctx, cx, cy, R, large, ink);
   draw_date_round(ctx, now, cx, cy, R, large);
-  draw_indicators_round(ctx, cx, cy, R, large, bt_connected, battery_percent);
+  draw_indicators_round(ctx, cx, cy, R, large, now, bt_connected, battery_percent);
 
   int hour_len = (int)((int64_t)R * 68 / 100);
   int min_len = (int)((int64_t)R * 84 / 100);
@@ -883,7 +971,7 @@ static void draw_date_rect(GContext *ctx, const struct tm *now, int ox, int oy, 
 }
 
 static void draw_indicators_rect(GContext *ctx, int w, int h, int ox, int oy, int s1000,
-                                 bool bt_connected, int battery_percent) {
+                                 const struct tm *now, bool bt_connected, int battery_percent) {
   bool large = s1000 >= 1200;
   GColor ink = ink_color();
   GFont wfont = fonts_get_system_font(large ? FONT_KEY_GOTHIC_18_BOLD : FONT_KEY_GOTHIC_14_BOLD);
@@ -1142,6 +1230,173 @@ static void draw_indicators_rect(GContext *ctx, int w, int h, int ox, int oy, in
       }
     }
   }
+  // Date-relative positions: beside / above / below the date, or the 3 o'clock spot when off.
+  {
+    int rpx = (84 * s1000 + 500) / 1000;
+    int cy = oy + (84 * s1000 + 500) / 1000;
+    int x_right = ox + (140 * s1000 + 500) / 1000;
+    int d_x0 = 0, d_x1 = 0, d_y0 = 0, d_y1 = 0;
+    bool has_date = (g_settings.date_mode != XS_DATE_OFF);
+    if (has_date) {
+      if (g_settings.date_mode == XS_DATE_DAY) {
+        char db[24];
+        format_date(db, sizeof(db), now, g_settings.date_mode);
+        GFont fbig = fonts_get_system_font(large ? FONT_KEY_GOTHIC_24_BOLD : FONT_KEY_GOTHIC_18_BOLD);
+        GSize ds = measure_text(db, fbig);
+        int ink_h = large ? 16 : 12;
+        d_x1 = x_right;
+        d_x0 = x_right - ds.w;
+        d_y0 = cy - ink_h / 2;
+        d_y1 = cy + ink_h / 2;
+      } else {
+        GFont fbig = fonts_get_system_font(large ? FONT_KEY_GOTHIC_24_BOLD : FONT_KEY_GOTHIC_18_BOLD);
+        GFont fsmall = fonts_get_system_font(large ? FONT_KEY_GOTHIC_18_BOLD : FONT_KEY_GOTHIC_14_BOLD);
+        char l1[24], l2[24];
+        if (g_settings.date_mode == XS_DATE_WEEKDAY) {
+          snprintf(l1, sizeof(l1), "%s", weekday_name(now->tm_wday));
+          snprintf(l2, sizeof(l2), "%d", now->tm_mday);
+        } else if (g_settings.date_mode == XS_DATE_MDY) {
+          snprintf(l1, sizeof(l1), "%d/%d", now->tm_mon + 1, now->tm_mday);
+          snprintf(l2, sizeof(l2), "%02d", ((now->tm_year + 1900) % 100 + 100) % 100);
+        } else {
+          snprintf(l1, sizeof(l1), "%d/%d", now->tm_mday, now->tm_mon + 1);
+          snprintf(l2, sizeof(l2), "%02d", ((now->tm_year + 1900) % 100 + 100) % 100);
+        }
+        GSize s1 = measure_text(l1, fsmall), s2 = measure_text(l2, fbig);
+        int widest = s1.w > s2.w ? s1.w : s2.w;
+        int pad = 5 * s1000 / 1000 + 2;
+        int pw = widest + 2 * pad;
+        int total = s1.h + s2.h - 2;
+        d_x1 = x_right + 2;
+        d_x0 = d_x1 - pw;
+        d_y0 = cy - total / 2 - 2;
+        d_y1 = cy + total / 2 + 2;
+      }
+    }
+    for (int which = 0; which < 3; which++) {
+      uint8_t pos = corners[which];
+      if (pos < XS_CORNER_DATE_LEFT) continue;
+      // attempt 0 = full layout, attempt 1 = compact fallback when the full box is too wide.
+      for (int attempt = 0; attempt < 2; attempt++) {
+        bool alt = (attempt == 1);
+        int bw, bh;
+        if (which == 0) {
+          bw = bt_w;
+          bh = bt_h;
+        } else if (which == 1) {
+          if (pct_pos == XS_PCT_OFF) {
+            bw = batt_w;
+            bh = batt_h;
+          } else if ((pct_pos == XS_PCT_LEFT || pct_pos == XS_PCT_RIGHT) && !alt) {
+            bw = batt_w + pct_gap + ps.w;
+            bh = batt_h > pct_h ? batt_h : pct_h;
+          } else if ((pct_pos == XS_PCT_ABOVE || pct_pos == XS_PCT_BELOW) && !alt) {
+            bw = batt_w > ps.w ? batt_w : ps.w;
+            bh = batt_h + pct_gap + pct_h;
+          } else if (alt && (pct_pos == XS_PCT_LEFT || pct_pos == XS_PCT_RIGHT)) {
+            bw = batt_w > ps.w ? batt_w : ps.w;
+            bh = batt_h + pct_gap + pct_h;
+          } else if (alt) {
+            bw = batt_w + pct_gap + ps.w;
+            bh = batt_h > pct_h ? batt_h : pct_h;
+          } else {
+            bw = batt_w;
+            bh = batt_h;
+          }
+        } else {
+          if (wx_icon && !alt) {
+            bw = wx_w;
+            bh = icon_size;
+          } else {
+            bw = ts.w;
+            bh = icon_size;
+          }
+        }
+        int cand_cx[3], cand_cy[3], nc = 0;
+        int spot_x = x_right - bw / 2;
+        int d_cx = has_date ? (d_x0 + d_x1) / 2 : spot_x;
+        if (!has_date) {
+          cand_cx[nc] = spot_x; cand_cy[nc] = cy; nc++;
+        } else if (pos == XS_CORNER_DATE_LEFT) {
+          cand_cx[nc] = d_x0 - 3 - bw / 2; cand_cy[nc] = cy; nc++;
+          cand_cx[nc] = d_cx; cand_cy[nc] = d_y0 - 3 - bh / 2; nc++;
+          cand_cx[nc] = d_cx; cand_cy[nc] = d_y1 + 3 + bh / 2; nc++;
+        } else if (pos == XS_CORNER_DATE_RIGHT) {
+          cand_cx[nc] = d_x1 + 3 + bw / 2; cand_cy[nc] = cy; nc++;
+          cand_cx[nc] = d_cx; cand_cy[nc] = d_y0 - 3 - bh / 2; nc++;
+          cand_cx[nc] = d_cx; cand_cy[nc] = d_y1 + 3 + bh / 2; nc++;
+        } else if (pos == XS_CORNER_DATE_ABOVE) {
+          cand_cx[nc] = d_cx; cand_cy[nc] = d_y0 - 3 - bh / 2; nc++;
+          cand_cx[nc] = d_cx; cand_cy[nc] = d_y1 + 3 + bh / 2; nc++;
+        } else {
+          cand_cx[nc] = d_cx; cand_cy[nc] = d_y1 + 3 + bh / 2; nc++;
+          cand_cx[nc] = d_cx; cand_cy[nc] = d_y0 - 3 - bh / 2; nc++;
+        }
+        int tx = 0, ty = 0;
+        bool found = false;
+        for (int k = 0; k < nc && !found; k++) {
+          int cxk = cand_cx[k], cyk = cand_cy[k];
+          int hw = bw / 2;
+          if (cxk - hw < 2) cxk = 2 + hw;
+          if (cxk + hw > w - 2) cxk = w - 2 - hw;
+          if (box_clear_of_x_and_rim(cxk, cyk, bw, bh, w / 2, cy, rpx, w, h)) {
+            tx = cxk;
+            ty = cyk;
+            found = true;
+          }
+        }
+        if (!found) {
+          if (which == 1 && pct_pos == XS_PCT_OFF) break;
+          if (which == 2 && !wx_icon) break;
+          continue;
+        }
+        if (which == 0) {
+          draw_bt_icon(ctx, tx, ty, bt_h, bt_connected, ink);
+        } else if (which == 1) {
+          int bx = tx - bw / 2, top = ty - bh / 2;
+          bool horiz = (pct_pos == XS_PCT_LEFT || pct_pos == XS_PCT_RIGHT) ? !alt
+                                                                           : (alt && pct_pos != XS_PCT_OFF);
+          if (pct_pos == XS_PCT_OFF) {
+            draw_battery_icon(ctx, tx - batt_w / 2, ty - batt_h / 2, batt_w, batt_h, bp, ink);
+          } else if (horiz) {
+            bool right = (pct_pos == XS_PCT_RIGHT) ? !alt : alt;
+            if (right) {
+              draw_battery_icon(ctx, bx, ty - batt_h / 2, batt_w, batt_h, bp, ink);
+              draw_ink_text_centred_y(ctx, pctbuf, pfont, ink, bx + batt_w + pct_gap, ty, ps.w + 2,
+                                      GTextAlignmentLeft, pct_h, pct_off);
+            } else {
+              draw_ink_text_centred_y(ctx, pctbuf, pfont, ink, bx, ty, bw - batt_w - pct_gap,
+                                      GTextAlignmentRight, pct_h, pct_off);
+              draw_battery_icon(ctx, bx + bw - batt_w, ty - batt_h / 2, batt_w, batt_h, bp, ink);
+            }
+          } else {
+            bool above = (pct_pos == XS_PCT_ABOVE) ? !alt : alt;
+            if (above) {
+              draw_ink_text_centred_y(ctx, pctbuf, pfont, ink, bx, top + pct_h / 2, bw,
+                                      GTextAlignmentCenter, pct_h, pct_off);
+              draw_battery_icon(ctx, tx - batt_w / 2, top + pct_h + pct_gap, batt_w, batt_h, bp, ink);
+            } else {
+              draw_battery_icon(ctx, tx - batt_w / 2, top, batt_w, batt_h, bp, ink);
+              draw_ink_text_centred_y(ctx, pctbuf, pfont, ink, bx, top + batt_h + pct_gap + pct_h / 2,
+                                      bw, GTextAlignmentCenter, pct_h, pct_off);
+            }
+          }
+        } else {
+          int ix = tx - bw / 2;
+          if (wx_icon && !alt) {
+            draw_weather_symbol(ctx, ix, ty - icon_size / 2, icon_size,
+                                weather_kind(g_weather_code), ink);
+            draw_text_in(ctx, temp, wfont, ink, GRect(ix + icon_size + icon_gap, ty - 24, ts.w + 4, 48),
+                         GTextAlignmentLeft);
+          } else {
+            draw_text_in(ctx, temp, wfont, ink, GRect(ix, ty - 24, ts.w + 4, 48),
+                         GTextAlignmentLeft);
+          }
+        }
+        break;
+      }
+    }
+  }
 }
 
 static void draw_rect(GContext *ctx, GRect bounds, const struct tm *now, bool bt_connected,
@@ -1180,7 +1435,7 @@ static void draw_rect(GContext *ctx, GRect bounds, const struct tm *now, bool bt
   }
   draw_wordmark_rect(ctx, ox, oy, s1000, ink);
   draw_date_rect(ctx, now, ox, oy, s1000);
-  draw_indicators_rect(ctx, w, h, ox, oy, s1000, bt_connected, battery_percent);
+  draw_indicators_rect(ctx, w, h, ox, oy, s1000, now, bt_connected, battery_percent);
 
   int cx = bounds.origin.x + w / 2;
   int cy = oy + (84 * s1000 + 500) / 1000;

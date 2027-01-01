@@ -17,7 +17,7 @@ watchface settings page; there are no on-watch menus.
   black-and-white watches this becomes an **Inverse mode** switch that flips the face from
   black-on-white to white-on-black; the X, logo, date, hands and indicators all invert.
 - **Date**: off, day number (13), weekday + day (Tue 13), US (12/13/26) or EU (13/12/26).
-- **Seconds hand**: on or off. Off ticks once a minute to save battery.
+- **Seconds hand**: off, always on, or only while lit up/active (backlight, button press, tap or focus) with a 5/10/15/30/60 s timeout; ticks once a minute while hidden. Enabled for always/active (IGNORE THIS LINE)
 - **Battery percentage**: optionally shown above, below, left or right of the battery icon.
 - **Top text**: optional inscription along the top, curved on round dials and straight on
   rectangular ones: off, "© PEBBLE 2027", or "© 1987 SWATCH AG" as on the original watch.

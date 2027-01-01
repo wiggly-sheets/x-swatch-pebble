@@ -306,6 +306,10 @@
         <option value="3">Bottom left</option>
         <option value="4">Bottom right</option>
         <option value="5">Left side</option>
+        <option value="6">Left of date</option>
+        <option value="7">Right of date</option>
+        <option value="8">Above date</option>
+        <option value="9">Below date</option>
       </select>
     </div>
     <div class="row">
@@ -327,6 +331,10 @@
         <option value="3">Bottom left</option>
         <option value="4">Bottom right</option>
         <option value="5">Left side</option>
+        <option value="6">Left of date</option>
+        <option value="7">Right of date</option>
+        <option value="8">Above date</option>
+        <option value="9">Below date</option>
       </select>
     </div>
     <div class="row">
@@ -338,6 +346,10 @@
         <option value="3">Bottom left</option>
         <option value="4">Bottom right</option>
         <option value="5">Left side</option>
+        <option value="6">Left of date</option>
+        <option value="7">Right of date</option>
+        <option value="8">Above date</option>
+        <option value="9">Below date</option>
       </select>
     </div>
     <div class="row">
@@ -355,7 +367,7 @@
       <label class="label" for="tempShowUnit">Show temperature unit<small>Add °C or °F after the temperature</small></label>
       <label class="switch"><input type="checkbox" id="tempShowUnit"><span class="slider"></span></label>
     </div>
-    <p class="hint">Weather shows the current temperature from Open-Meteo, using your phone's location, and refreshes about every 15 minutes. “Left side” puts an indicator at 9 o'clock, halfway up the left edge. If several indicators share a position they sit side by side.</p>
+    <p class="hint">Weather shows the current temperature from Open-Meteo, using your phone's location, and refreshes about every 15 minutes. “Left side” puts an indicator at 9 o'clock. The “date” positions sit beside, above or below the date window; when the date is turned off they use the 3 o'clock date spot instead. A position that does not fit on a small watch or with a wide date format falls back to the nearest free spot.</p>
   </section>
 
   <p class="foot">All settings live in the Pebble app. Open them from the watchface's settings.</p>
@@ -471,9 +483,9 @@
     s.secTimeout = (st === 5 || st === 15 || st === 30 || st === 60) ? st : DEFAULTS.secTimeout;
     s.logoMode = clampInt(input.logoMode === undefined ? DEFAULTS.logoMode : input.logoMode, 0, 2, DEFAULTS.logoMode);
     s.dateMode = clampInt(input.dateMode, 0, 4, DEFAULTS.dateMode);
-    s.battCorner = clampInt(input.battCorner, 0, 5, DEFAULTS.battCorner);
-    s.btCorner = clampInt(input.btCorner, 0, 5, DEFAULTS.btCorner);
-    s.weatherCorner = clampInt(input.weatherCorner, 0, 5, DEFAULTS.weatherCorner);
+    s.battCorner = clampInt(input.battCorner, 0, 9, DEFAULTS.battCorner);
+    s.btCorner = clampInt(input.btCorner, 0, 9, DEFAULTS.btCorner);
+    s.weatherCorner = clampInt(input.weatherCorner, 0, 9, DEFAULTS.weatherCorner);
     s.tempUnit = clampInt(input.tempUnit, 0, 1, DEFAULTS.tempUnit);
     s.weatherIcon = !!(input.weatherIcon === true || input.weatherIcon === 1 ||
                        input.weatherIcon === '1' || input.weatherIcon === 'true');
@@ -609,6 +621,7 @@
     else if (mode === 3) text = (now.getMonth() + 1) + '/' + now.getDate() + '/' + y2;
     else if (mode === 4) text = now.getDate() + '/' + (now.getMonth() + 1) + '/' + y2;
     var dateG = $('pvDate');
+    var dateRect = null;
     if (!text) {
       dateG.style.display = 'none';
     } else {
@@ -624,6 +637,7 @@
       box.setAttribute('width', bw.toFixed(1));
       $('pvDateText').setAttribute('x', (x + bw / 2).toFixed(1));
       $('pvDateText').textContent = text;
+      dateRect = { x: x, y: 75, w: bw, h: 10 };
     }
 
     // Seconds hand.
@@ -635,7 +649,7 @@
     // Corner indicator badges, placed in the open wedges between the X arms with the
     // same slot table the watchface uses, so nothing sits on top of the X.
     var SLOTS = [[-10.2, 0.84], [10.2, 0.84], [291, 0.76], [270, 0.76], [249, 0.76], [66, 0.76], [113, 0.76], [0, 0.82], [0, 0.76], [180, 0.60]];
-    var CORNER_SLOTS = { 1: [0, 2, 3, 4], 2: [1, 5, 6, 3], 3: [4, 3, 2, 5], 4: [6, 5, 4, 1], 5: [3, 2, 4, 5] };
+    var CORNER_SLOTS = { 1: [0, 2, 3, 4], 2: [1, 5, 6, 3], 3: [4, 3, 2, 5], 4: [6, 5, 4, 1], 5: [3, 2, 4, 5], 6: [2, 3, 4, 0], 7: [5, 6, 3, 1], 8: [5, 3, 2, 1], 9: [6, 4, 2, 3] };
     var items = [];
     if (settings.btCorner) items.push({ kind: 'bt', corner: settings.btCorner });
     if (settings.battCorner) items.push({ kind: 'batt', corner: settings.battCorner });
@@ -653,10 +667,46 @@
       if (it.corner === 1 || it.corner === 2) topCount++;
       if (it.corner === 3 || it.corner === 4) botCount++;
     });
+    var fitsBox = function (bx, by, w, h) {
+      var hw = w / 2, hh = h / 2;
+      var fpts = [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]];
+      for (var pi = 0; pi < 4; pi++) {
+        var dx = bx + fpts[pi][0] - 80, dy = by + fpts[pi][1] - 80;
+        if (dx * dx + dy * dy > 73 * 73) return false;
+        if (Math.abs(dy) <= 0.75 * 76) {
+          var ax = dx * 0.8434, ay = dy * 0.5373;
+          if (Math.abs(ax - ay) < 0.195 * 76 + 2 || Math.abs(ax + ay) < 0.195 * 76 + 2) return false;
+        }
+      }
+      return true;
+    };
     var used = {};
     var placed = [];
     for (var n = 0; n < items.length; n++) {
       var corner = items[n].corner;
+      if (corner >= 6) {
+        var wd = widths[n];
+        var hd = (items[n].kind === 'weather' || (items[n].kind === 'batt' && settings.battPct >= 1 && settings.battPct <= 2)) ? 13 : 14;
+        var cands = [];
+        if (!dateRect) {
+          cands.push([80 + 0.62 * 76, 80]);
+        } else {
+          var dmid = dateRect.x + dateRect.w / 2;
+          if (corner === 6) cands.push([dateRect.x - 4 - wd / 2, 80]);
+          if (corner === 7) cands.push([dateRect.x + dateRect.w + 4 + wd / 2, 80]);
+          if (corner === 8 || corner === 6 || corner === 7) cands.push([dmid, dateRect.y - 4 - hd / 2]);
+          if (corner !== 8) cands.push([dmid, dateRect.y + dateRect.h + 4 + hd / 2]);
+          if (corner === 9) cands.unshift([dmid, dateRect.y + dateRect.h + 4 + hd / 2]);
+        }
+        var dateTarget = null;
+        for (var ci = 0; ci < cands.length && !dateTarget; ci++) {
+          if (fitsBox(cands[ci][0], cands[ci][1], wd, hd)) dateTarget = { x: cands[ci][0], y: cands[ci][1] };
+        }
+        if (dateTarget) {
+          placed.push({ kind: items[n].kind, x: dateTarget.x, y: dateTarget.y, w: wd });
+          continue;
+        }
+      }
       var pref = [];
       if ((corner === 1 || corner === 2) && topCount === 1) pref.push(settings.topText ? 8 : 7);
       if ((corner === 3 || corner === 4) && botCount === 1) pref.push(9);
@@ -864,7 +914,7 @@
 
   Object.keys(selects).forEach(function (key) {
     selects[key].addEventListener('change', function () {
-      var max = key === 'tempUnit' ? 1 : (key === 'secTimeout' ? 120 : ((key === 'topText' || key === 'secMode' || key === 'logoMode') ? 2 : ((key === 'dateMode' || key === 'battPct') ? 4 : 5)));
+      var max = key === 'tempUnit' ? 1 : (key === 'secTimeout' ? 120 : ((key === 'topText' || key === 'secMode' || key === 'logoMode') ? 2 : ((key === 'dateMode' || key === 'battPct') ? 4 : 9)));
       settings[key] = clampInt(selects[key].value, 0, max, DEFAULTS[key]);
       markDirty();
     });

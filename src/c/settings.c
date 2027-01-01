@@ -41,9 +41,9 @@ void xs_settings_sanitize(XsSettings *s) {
   if (s->sec_timeout < 3 || s->sec_timeout > 120) s->sec_timeout = 10;
   if (s->logo_mode > XS_LOGO_PEBBLE) s->logo_mode = XS_LOGO_SWATCH;
   if (s->date_mode >= XS_DATE_MODE_COUNT) s->date_mode = XS_DATE_DAY;
-  if (s->batt_corner > XS_CORNER_LEFT) s->batt_corner = XS_CORNER_OFF;
-  if (s->bt_corner > XS_CORNER_LEFT) s->bt_corner = XS_CORNER_OFF;
-  if (s->weather_corner > XS_CORNER_LEFT) s->weather_corner = XS_CORNER_OFF;
+  if (s->batt_corner > XS_CORNER_DATE_BELOW) s->batt_corner = XS_CORNER_OFF;
+  if (s->bt_corner > XS_CORNER_DATE_BELOW) s->bt_corner = XS_CORNER_OFF;
+  if (s->weather_corner > XS_CORNER_DATE_BELOW) s->weather_corner = XS_CORNER_OFF;
   if (s->temp_unit > XS_UNIT_F) s->temp_unit = XS_UNIT_C;
   s->weather_icon = s->weather_icon ? 1 : 0;
   if (s->batt_pct > XS_PCT_RIGHT) s->batt_pct = XS_PCT_OFF;

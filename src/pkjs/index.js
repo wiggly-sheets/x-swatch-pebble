@@ -73,9 +73,9 @@ function normalizeSettings(input) {
   s.secTimeout = (st === 5 || st === 15 || st === 30 || st === 60) ? st : DEFAULTS.secTimeout;
   s.logoMode = clampInt(input.logoMode === undefined ? DEFAULTS.logoMode : input.logoMode, 0, 2, DEFAULTS.logoMode);
   s.dateMode = clampInt(input.dateMode, 0, 4, DEFAULTS.dateMode);
-  s.battCorner = clampInt(input.battCorner, 0, 5, DEFAULTS.battCorner);
-  s.btCorner = clampInt(input.btCorner, 0, 5, DEFAULTS.btCorner);
-  s.weatherCorner = clampInt(input.weatherCorner, 0, 5, DEFAULTS.weatherCorner);
+  s.battCorner = clampInt(input.battCorner, 0, 9, DEFAULTS.battCorner);
+  s.btCorner = clampInt(input.btCorner, 0, 9, DEFAULTS.btCorner);
+  s.weatherCorner = clampInt(input.weatherCorner, 0, 9, DEFAULTS.weatherCorner);
   s.tempUnit = clampInt(input.tempUnit, 0, 1, DEFAULTS.tempUnit);
   s.weatherIcon = !!(input.weatherIcon === true || input.weatherIcon === 1 ||
                      input.weatherIcon === '1' || input.weatherIcon === 'true');
