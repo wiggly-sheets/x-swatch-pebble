@@ -2,12 +2,12 @@ X-Rated — the 1987 Swatch X-Rated brought up to date for every Pebble. Inspire
 
 Everything is set from the watchface's settings page in the Pebble app — no on-watch menus:
 - Presets: Classic, Purple and Night.
-- Colours: background, X, hands and seconds hand, from all 64 Pebble colours. On black-and-white watches a single Inverse mode flips the face to black with a white X, icons and date.
+- Colours: background, X, hands, seconds hand from all 64 Pebble colours; on B&W watches an Inverse mode flips the whole face.
 - Date: off, day number (13), weekday + day (Tue 13), US (12/13/26) or EU (13/12/26).
 - Seconds hand: off, always on, or only while the watch is lit up/active (backlight, button press or tap) for 5-60 seconds.
 - Indicators can also sit beside, above or below the date, or in the 3 o'clock date spot when the date is off; a lone top or bottom indicator is centred automatically.
 - Logo: swatch SWISS, pebble OS, or hidden.
-- Indicators: battery, Bluetooth and weather can each go in any corner, on the left side, or be turned off. Round faces keep them in the gaps beside the X. Battery percentage can sit above, below, left or right of the icon.
+- Indicators: battery, Bluetooth, weather in any corner, on the left, beside/above/below the date, or off; battery % beside the icon.
 - Weather: current temperature from Open-Meteo using your phone's location — °C/°F, optional unit letter and weather symbol; refreshed every ~15 minutes.
 - Top text: off, © PEBBLE 2027, or © 1987 SWATCH AG as on the original — curved near the rim on round watches.
 
