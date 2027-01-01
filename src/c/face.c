@@ -435,10 +435,21 @@ static void draw_x_round(GContext *ctx, int cx, int cy, int R) {
 }
 
 static void draw_wordmark_round(GContext *ctx, int cx, int cy, int R, bool large, GColor ink) {
-  // Kept at the real dial's proportions: the wordmark spans about a third of the radius.
+  uint8_t mode = g_settings.logo_mode;
+  if (mode == XS_LOGO_OFF) return;
   GFont f_sw = fonts_get_system_font(large ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_09);
   int y_sw = cy + (R * 775 + 500) / 1000;
   int y_ch = cy + (R * 862 + 500) / 1000;
+  if (mode == XS_LOGO_PEBBLE) {
+    draw_text_centre(ctx, "pebble", f_sw, ink, cx, y_sw, 2 * R);
+    GFont f_sub = fonts_get_system_font(FONT_KEY_GOTHIC_09);
+    GSize sub = measure_text("OS", f_sub);
+    graphics_context_set_text_color(ctx, ink);
+    draw_text_call(ctx, "OS", f_sub, GRect(cx - sub.w / 2, y_ch - sub.h / 2, sub.w + 4, sub.h + 6),
+                   GTextAlignmentCenter, NULL);
+    return;
+  }
+  // Kept at the real dial's proportions: the wordmark spans about a third of the radius.
   draw_text_centre(ctx, "swatch", f_sw, ink, cx, y_sw, 2 * R);
   graphics_context_set_fill_color(ctx, ink);
   int x0 = cx - 9, y0 = y_ch - 2;
@@ -502,7 +513,7 @@ typedef struct {
   uint16_t r1000;   // thousandths of the dial radius
 } IndSlot;
 
-static const IndSlot k_slots[7] = {
+static const IndSlot k_slots[10] = {
     {-102, 840},  // 0: top wedge, left of 12
     {102, 840},   // 1: top wedge, right of 12
     {2910, 760},  // 2: left wedge, upper
@@ -510,6 +521,9 @@ static const IndSlot k_slots[7] = {
     {2490, 760},  // 4: left wedge, lower
     {660, 760},   // 5: right wedge, above the date window
     {1130, 760},  // 6: right wedge, below the date window
+    {0, 820},     // 7: top centre (no inscription)
+    {0, 760},     // 8: top centre, below the inscription
+    {1800, 600},  // 9: bottom centre, above the wordmark
 };
 
 // Preferred slots per position setting (index = XS_CORNER_*).
@@ -521,7 +535,7 @@ static const int8_t k_corner_slots[6][4] = {
     {6, 5, 4, 1},  // bottom right
     {3, 2, 4, 5},  // left side (9 o'clock)
 };
-static const int8_t k_any_slot[7] = {0, 1, 2, 3, 4, 5, 6};
+static const int8_t k_any_slot[10] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
 
 static void slot_centre(const IndSlot *slot, int cx, int cy, int R, int *x, int *y) {
   int32_t a = (int32_t)slot->angle10 * TRIG_MAX_ANGLE / 3600;
@@ -574,29 +588,48 @@ static void draw_indicators_round(GContext *ctx, int cx, int cy, int R, bool lar
 
   int ids[3];
   int count = 0;
+  int top_count = 0, bottom_count = 0;
   for (int i = 0; i < 3; i++) {
-    if (corners[i] != XS_CORNER_OFF) ids[count++] = i;
+    if (corners[i] != XS_CORNER_OFF) {
+      ids[count++] = i;
+      if (corners[i] == XS_CORNER_TL || corners[i] == XS_CORNER_TR) top_count++;
+      if (corners[i] == XS_CORNER_BL || corners[i] == XS_CORNER_BR) bottom_count++;
+    }
   }
   if (count == 0) return;
 
-  bool used[7] = {false};
+  bool used[10] = {false};
   int px_[3] = {0}, py_[3] = {0};
   for (int n = 0; n < count; n++) {
     int id = ids[n];
     int chosen = -1;
     int sx = cx, sy = cy;
+    int pref[6], plen = 0;
+    uint8_t corner = corners[id];
+    bool corner_top = (corner == XS_CORNER_TL || corner == XS_CORNER_TR);
+    bool corner_bottom = (corner == XS_CORNER_BL || corner == XS_CORNER_BR);
+    // A lone widget in the top or bottom row sits centred instead of off to one side.
+    if (corner_top && top_count == 1) pref[plen++] = (g_settings.top_text != XS_TOP_OFF) ? 8 : 7;
+    if (corner_bottom && bottom_count == 1) pref[plen++] = 9;
+    for (int k = 0; k < 4; k++) {
+      int s = k_corner_slots[corner][k];
+      if (s >= 0) pref[plen++] = s;
+    }
     int m = box_w[id] > box_h[id] ? box_w[id] : box_h[id];
     bool circle_sized = m <= 2 * r_b + 1;
     for (int pass = 0; pass < 2 && chosen < 0; pass++) {
-      int len = (pass == 0) ? 4 : 7;
+      int len = (pass == 0) ? plen : 10;
       for (int k = 0; k < len; k++) {
-        int s = (pass == 0) ? k_corner_slots[corners[id]][k] : k_any_slot[k];
+        int s = (pass == 0) ? pref[k] : k_any_slot[k];
         if (s < 0 || used[s]) continue;
-        if (s == 0 || s == 1) {  // top wedge: left free for the copyright arc when shown
+        if (s == 0 || s == 1) {  // top wedge: left free for the inscription when shown
           if (g_settings.top_text != XS_TOP_OFF || id == 2 || !circle_sized) continue;
         }
-        if (s == 4 && box_w[id] > R * 48 / 100) continue;   // near an X arm or rim: keep wide boxes out
+        if (s == 2 && box_w[id] > R * 50 / 100) continue;
+        if (s == 4 && box_w[id] > R * 48 / 100) continue;
         if ((s == 5 || s == 6) && box_w[id] > R * 52 / 100) continue;
+        if ((s == 7 || s == 8) && (box_w[id] > R * 52 / 100 || box_h[id] > R * 30 / 100)) continue;
+        if (s == 9 && (box_w[id] > R * 28 / 100 || box_h[id] > R * 28 / 100)) continue;
         int x, y;
         slot_centre(&k_slots[s], cx, cy, R, &x, &y);
         bool clear = true;
@@ -619,7 +652,7 @@ static void draw_indicators_round(GContext *ctx, int cx, int cy, int R, bool lar
       }
     }
     if (chosen < 0) {
-      chosen = k_any_slot[n % 7];
+      chosen = k_any_slot[n % 10];
       slot_centre(&k_slots[chosen], cx, cy, R, &sx, &sy);
     }
     // Keep a wide box (battery percentage, weather with unit) inside the rim.
@@ -693,7 +726,7 @@ static void draw_indicators_round(GContext *ctx, int cx, int cy, int R, bool lar
 }
 
 static void draw_round(GContext *ctx, GRect bounds, const struct tm *now, bool bt_connected,
-                       int battery_percent) {
+                       int battery_percent, bool seconds_visible) {
   int w = bounds.size.w, h = bounds.size.h;
   int R = (w < h ? w : h) / 2;
   int cx = bounds.origin.x + w / 2;
@@ -722,7 +755,7 @@ static void draw_round(GContext *ctx, GRect bounds, const struct tm *now, bool b
                   hand_outline_color());
   draw_baton_hand(ctx, cx, cy, minute_angle(now), min_len, back, min_hw, hand_fill_color(),
                   hand_outline_color());
-  if (g_settings.show_seconds) {
+  if (seconds_visible) {
     draw_seconds_hand(ctx, cx, cy, R, second_angle(now));
   }
   draw_hub(ctx, cx, cy, R);
@@ -739,12 +772,27 @@ static int px(int v, int origin, int s1000) {
 }
 
 static void draw_wordmark_rect(GContext *ctx, int ox, int oy, int s1000, GColor ink) {
+  uint8_t mode = g_settings.logo_mode;
+  if (mode == XS_LOGO_OFF) return;
+  if (mode == XS_LOGO_PEBBLE) {
+    bool large = s1000 >= 1200;
+    int cx = ox + (72 * s1000 + 500) / 1000;
+    int y_main = oy + (153 * s1000 + 500) / 1000;
+    int y_sub = oy + (164 * s1000 + 500) / 1000;
+    GFont f_main = fonts_get_system_font(large ? FONT_KEY_GOTHIC_18_BOLD : FONT_KEY_GOTHIC_14_BOLD);
+    GFont f_sub = fonts_get_system_font(large ? FONT_KEY_GOTHIC_14_BOLD : FONT_KEY_GOTHIC_09);
+    draw_ink_text_centred_y(ctx, "pebble", f_main, ink, cx - 80, y_main, 160, GTextAlignmentCenter,
+                            large ? 12 : 9, large ? 6 : 5);
+    draw_ink_text_centred_y(ctx, "OS", f_sub, ink, cx - 60, y_sub, 120, GTextAlignmentCenter,
+                            large ? 9 : 6, large ? 5 : 4);
+    return;
+  }
   graphics_context_set_fill_color(ctx, ink);
   for (int r = 0; r < 14; r++) {
     int y0 = px(148 + r, oy, s1000);
     int y1 = px(149 + r, oy, s1000);
     int c = 0;
-    while (c < 55) {
+    while (55 > c) {
       if ((k_wordmark[r] >> (54 - c)) & 1) {
         int start = c;
         while (c < 55 && ((k_wordmark[r] >> (54 - c)) & 1)) c++;
@@ -897,6 +945,11 @@ static void draw_indicators_rect(GContext *ctx, int w, int h, int ox, int oy, in
   int compact_wx_w = cts.w + (wx_icon ? compact_icon + 2 : 0);
   int compact_bt_w = (compact_bt_h * 62 + 50) / 100;
   uint8_t corners[3] = {g_settings.bt_corner, g_settings.batt_corner, g_settings.weather_corner};
+  int top_count = 0, bottom_count = 0;
+  for (int i = 0; i < 3; i++) {
+    if (corners[i] == XS_CORNER_TL || corners[i] == XS_CORNER_TR) top_count++;
+    if (corners[i] == XS_CORNER_BL || corners[i] == XS_CORNER_BR) bottom_count++;
+  }
 
   for (int c = 1; c <= 4; c++) {
     int ids[3], widths[3], cwidths[3];
@@ -928,7 +981,10 @@ static void draw_indicators_rect(GContext *ctx, int w, int h, int ox, int oy, in
       total_full += widths[i] + (i ? gap : 0);
       total_comp += cwidths[i] + (i ? gap : 0);
     }
-    bool has_boundary = !is_top || g_settings.top_text != XS_TOP_OFF;
+    // A lone widget in the top or bottom row sits centred when nothing occupies the middle.
+    bool centred = (is_top && top_count == 1 && g_settings.top_text == XS_TOP_OFF) ||
+                   (!is_top && bottom_count == 1 && g_settings.logo_mode == XS_LOGO_OFF);
+    bool has_boundary = !centred && (!is_top || g_settings.top_text != XS_TOP_OFF);
     int boundary = is_left ? keep_left : keep_right;
     if (is_top) boundary = is_left ? text_l : text_r;
     bool compact_group = false;
@@ -944,13 +1000,18 @@ static void draw_indicators_rect(GContext *ctx, int w, int h, int ox, int oy, in
     }
     int row = 0;
     int cursor = is_left ? left : right;
+    if (centred) {
+      int cx72 = ox + (72 * s1000 + 500) / 1000;
+      int tw = compact_group ? total_comp : total_full;
+      cursor = cx72 - (tw + 1) / 2;
+    }
     int row0_cy = is_top ? top_cy : bot_row0;
     int row1_cy = is_top ? top_row1 : bot_row1;
     for (int i = 0; i < count; i++) {
       int item_w = widths[i];
       int cy;
       int x;
-      if (is_left) {
+      if (is_left || centred) {
         if (two_rows && row == 0 && cursor > left && cursor + item_w > boundary) {
           row = 1;
           cursor = left;
@@ -1084,7 +1145,7 @@ static void draw_indicators_rect(GContext *ctx, int w, int h, int ox, int oy, in
 }
 
 static void draw_rect(GContext *ctx, GRect bounds, const struct tm *now, bool bt_connected,
-                      int battery_percent) {
+                      int battery_percent, bool seconds_visible) {
   int w = bounds.size.w, h = bounds.size.h;
   int s1000 = w * 1000 / 144;
   int sh = h * 1000 / 168;
@@ -1135,7 +1196,7 @@ static void draw_rect(GContext *ctx, GRect bounds, const struct tm *now, bool bt
                   hand_outline_color());
   draw_baton_hand(ctx, cx, cy, minute_angle(now), min_len, back, min_hw, hand_fill_color(),
                   hand_outline_color());
-  if (g_settings.show_seconds) {
+  if (seconds_visible) {
     draw_seconds_hand(ctx, cx, cy, R, second_angle(now));
   }
   draw_hub(ctx, cx, cy, R);
@@ -1146,12 +1207,12 @@ static void draw_rect(GContext *ctx, GRect bounds, const struct tm *now, bool bt
 // ---------------------------------------------------------------- entry point
 
 void face_draw(GContext *ctx, GRect bounds, const struct tm *now, bool bt_connected,
-               int battery_percent) {
+               int battery_percent, bool seconds_visible) {
   graphics_context_set_antialiased(ctx, true);
   graphics_context_set_stroke_width(ctx, 1);
 #if defined(PBL_ROUND)
-  draw_round(ctx, bounds, now, bt_connected, battery_percent);
+  draw_round(ctx, bounds, now, bt_connected, battery_percent, seconds_visible);
 #else
-  draw_rect(ctx, bounds, now, bt_connected, battery_percent);
+  draw_rect(ctx, bounds, now, bt_connected, battery_percent, seconds_visible);
 #endif
 }

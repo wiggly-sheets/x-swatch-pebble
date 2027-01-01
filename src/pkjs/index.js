@@ -11,7 +11,9 @@ var BW_PLATFORMS = { aplite: true, diorite: true, flint: true };
 var HEX_RE = /^#[0-9A-Fa-f]{6}$/;
 
 var DEFAULTS = {
-  showSeconds: false,
+  secMode: 0,
+  secTimeout: 10,
+  logoMode: 1,
   dateMode: 1,
   battCorner: 2,
   btCorner: 1,
@@ -61,8 +63,15 @@ function normHex(value, fallback) {
 function normalizeSettings(input) {
   input = input || {};
   var s = {};
-  s.showSeconds = !!(input.showSeconds === true || input.showSeconds === 1 ||
-                     input.showSeconds === '1' || input.showSeconds === 'true');
+  var sm = input.secMode;
+  if (sm === undefined && input.showSeconds !== undefined) {
+    sm = (input.showSeconds === true || input.showSeconds === 1 ||
+          input.showSeconds === '1' || input.showSeconds === 'true') ? 1 : 0;
+  }
+  s.secMode = clampInt(sm === true ? 1 : (sm === false ? 0 : sm), 0, 2, DEFAULTS.secMode);
+  var st = parseInt(input.secTimeout, 10);
+  s.secTimeout = (st === 5 || st === 15 || st === 30 || st === 60) ? st : DEFAULTS.secTimeout;
+  s.logoMode = clampInt(input.logoMode === undefined ? DEFAULTS.logoMode : input.logoMode, 0, 2, DEFAULTS.logoMode);
   s.dateMode = clampInt(input.dateMode, 0, 4, DEFAULTS.dateMode);
   s.battCorner = clampInt(input.battCorner, 0, 5, DEFAULTS.battCorner);
   s.btCorner = clampInt(input.btCorner, 0, 5, DEFAULTS.btCorner);
@@ -109,11 +118,11 @@ function saveSettings(s) {
 function encodeSettingsBlob(s) {
   var bg = hexToRgb(s.bg), x = hexToRgb(s.xColor), sec = hexToRgb(s.secColor);
   var hand = hexToRgb(s.handColor);
-  return [1, s.showSeconds ? 1 : 0, s.dateMode, s.battCorner, s.btCorner, s.weatherCorner,
+  return [1, s.secMode, s.dateMode, s.battCorner, s.btCorner, s.weatherCorner,
           s.tempUnit, bg[0], bg[1], bg[2], x[0], x[1], x[2], sec[0], sec[1], sec[2],
           s.weatherIcon ? 1 : 0,
           (s.battPct & 7) | (s.tempShowUnit ? 8 : 0) | ((s.topText & 3) << 4),
-          hand[0], hand[1], hand[2]];
+          hand[0], hand[1], hand[2], s.secTimeout, s.logoMode];
 }
 
 function sendSettingsToWatch(s) {

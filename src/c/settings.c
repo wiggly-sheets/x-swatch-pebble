@@ -18,7 +18,9 @@ static uint32_t luma(uint32_t rgb) {
 #endif
 
 void xs_settings_defaults(XsSettings *s) {
-  s->show_seconds = 0;
+  s->sec_mode = XS_SEC_OFF;
+  s->sec_timeout = 10;
+  s->logo_mode = XS_LOGO_SWATCH;
   s->date_mode = XS_DATE_DAY;
   s->batt_corner = XS_CORNER_TR;
   s->bt_corner = XS_CORNER_TL;
@@ -35,7 +37,9 @@ void xs_settings_defaults(XsSettings *s) {
 }
 
 void xs_settings_sanitize(XsSettings *s) {
-  s->show_seconds = s->show_seconds ? 1 : 0;
+  if (s->sec_mode > XS_SEC_ACTIVE) s->sec_mode = XS_SEC_OFF;
+  if (s->sec_timeout < 3 || s->sec_timeout > 120) s->sec_timeout = 10;
+  if (s->logo_mode > XS_LOGO_PEBBLE) s->logo_mode = XS_LOGO_SWATCH;
   if (s->date_mode >= XS_DATE_MODE_COUNT) s->date_mode = XS_DATE_DAY;
   if (s->batt_corner > XS_CORNER_LEFT) s->batt_corner = XS_CORNER_OFF;
   if (s->bt_corner > XS_CORNER_LEFT) s->bt_corner = XS_CORNER_OFF;
@@ -63,7 +67,7 @@ bool xs_settings_from_blob(XsSettings *s, const uint8_t *blob, size_t len) {
   // 16- to 18-byte blobs are older layouts without the newer flags.
   if (!blob || len < 16 || len > XS_BLOB_LEN) return false;
   if (blob[0] != XS_BLOB_VERSION) return false;
-  s->show_seconds = blob[1];
+  s->sec_mode = blob[1];  // older blobs stored 0/1 for seconds off/always
   s->date_mode = blob[2];
   s->batt_corner = blob[3];
   s->bt_corner = blob[4];
@@ -78,6 +82,8 @@ bool xs_settings_from_blob(XsSettings *s, const uint8_t *blob, size_t len) {
   s->top_text = (len >= 18) ? ((blob[17] >> 4) & 3) : XS_TOP_OFF;
   s->hand_color = (len >= 21) ? (((uint32_t)blob[18] << 16) | ((uint32_t)blob[19] << 8) | blob[20])
                               : 0xFFFFFF;
+  s->sec_timeout = (len >= 22) ? blob[21] : 10;
+  s->logo_mode = (len >= 23) ? blob[22] : XS_LOGO_SWATCH;
   xs_settings_sanitize(s);
   return true;
 }
@@ -85,7 +91,7 @@ bool xs_settings_from_blob(XsSettings *s, const uint8_t *blob, size_t len) {
 void xs_settings_to_blob(const XsSettings *s, uint8_t *blob) {
   memset(blob, 0, XS_BLOB_LEN);
   blob[0] = XS_BLOB_VERSION;
-  blob[1] = s->show_seconds ? 1 : 0;
+  blob[1] = s->sec_mode;
   blob[2] = s->date_mode;
   blob[3] = s->batt_corner;
   blob[4] = s->bt_corner;
@@ -105,6 +111,8 @@ void xs_settings_to_blob(const XsSettings *s, uint8_t *blob) {
   blob[18] = (s->hand_color >> 16) & 0xFF;
   blob[19] = (s->hand_color >> 8) & 0xFF;
   blob[20] = s->hand_color & 0xFF;
+  blob[21] = s->sec_timeout;
+  blob[22] = s->logo_mode;
 }
 
 void xs_settings_load(void) {

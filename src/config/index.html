@@ -250,8 +250,35 @@
   <section class="card">
     <h2>Seconds hand</h2>
     <div class="row">
-      <label class="label" for="showSeconds">Show seconds hand<small>Updates every second while on</small></label>
-      <label class="switch"><input type="checkbox" id="showSeconds"><span class="slider"></span></label>
+      <label class="label" for="secMode">Seconds hand</label>
+      <select id="secMode">
+        <option value="0">Off</option>
+        <option value="1">Always on</option>
+        <option value="2">Only while lit up / active</option>
+      </select>
+    </div>
+    <div class="row" id="secTimeoutRow">
+      <label class="label" for="secTimeout">Stay visible for</label>
+      <select id="secTimeout">
+        <option value="5">5 seconds</option>
+        <option value="10">10 seconds</option>
+        <option value="15">15 seconds</option>
+        <option value="30">30 seconds</option>
+        <option value="60">60 seconds</option>
+      </select>
+    </div>
+    <p class="hint">“Only while lit up / active” shows the seconds hand when the watch wakes (backlight, button press or tap) and hides it again after the chosen time. While hidden, the face ticks once a minute to save battery.</p>
+  </section>
+
+  <section class="card">
+    <h2>Logo</h2>
+    <div class="row">
+      <label class="label" for="logoMode">Bottom wordmark</label>
+      <select id="logoMode">
+        <option value="1">swatch SWISS</option>
+        <option value="2">pebble OS</option>
+        <option value="0">Hidden</option>
+      </select>
     </div>
   </section>
 
@@ -383,7 +410,7 @@
   })();
 
   var DEFAULTS = {
-    showSeconds: false, dateMode: 1, battCorner: 2, btCorner: 1, weatherCorner: 0,
+    secMode: 0, secTimeout: 10, logoMode: 1, dateMode: 1, battCorner: 2, btCorner: 1, weatherCorner: 0,
     tempUnit: 0, weatherIcon: false, battPct: 0, tempShowUnit: false, topText: 0,
     bg: '#FFFFFF', xColor: '#000000', secColor: '#FF0000', handColor: '#FFFFFF'
   };
@@ -434,8 +461,15 @@
   function normalize(input) {
     input = input || {};
     var s = {};
-    s.showSeconds = !!(input.showSeconds === true || input.showSeconds === 1 ||
-                       input.showSeconds === '1' || input.showSeconds === 'true');
+    var sm = input.secMode;
+    if (sm === undefined && input.showSeconds !== undefined) {
+      sm = (input.showSeconds === true || input.showSeconds === 1 ||
+            input.showSeconds === '1' || input.showSeconds === 'true') ? 1 : 0;
+    }
+    s.secMode = clampInt(sm === true ? 1 : (sm === false ? 0 : sm), 0, 2, DEFAULTS.secMode);
+    var st = parseInt(input.secTimeout, 10);
+    s.secTimeout = (st === 5 || st === 15 || st === 30 || st === 60) ? st : DEFAULTS.secTimeout;
+    s.logoMode = clampInt(input.logoMode === undefined ? DEFAULTS.logoMode : input.logoMode, 0, 2, DEFAULTS.logoMode);
     s.dateMode = clampInt(input.dateMode, 0, 4, DEFAULTS.dateMode);
     s.battCorner = clampInt(input.battCorner, 0, 5, DEFAULTS.battCorner);
     s.btCorner = clampInt(input.btCorner, 0, 5, DEFAULTS.btCorner);
@@ -467,9 +501,10 @@
   var selects = {
     dateMode: $('dateMode'), battCorner: $('battCorner'), btCorner: $('btCorner'),
     weatherCorner: $('weatherCorner'), tempUnit: $('tempUnit'), battPct: $('battPct'),
-    topText: $('topText')
+    topText: $('topText'), secMode: $('secMode'), secTimeout: $('secTimeout'),
+    logoMode: $('logoMode')
   };
-  var showSecondsEl = $('showSeconds');
+  var secTimeoutRow = $('secTimeoutRow');
   var invertRow = $('invertRow');
   var invertBgEl = $('invertBg');
   var weatherIconEl = $('weatherIcon');
@@ -535,6 +570,15 @@
     $('pvX2').setAttribute('fill', settings.xColor);
     $('pvSwatch').setAttribute('fill', ink);
     $('pvSwiss').setAttribute('fill', ink);
+    var logoMode = settings.logoMode;
+    var swEl = $('pvSwatch'), swissEl = $('pvSwiss');
+    swEl.style.display = logoMode ? '' : 'none';
+    swissEl.style.display = logoMode ? '' : 'none';
+    swEl.textContent = logoMode === 2 ? 'pebble' : 'swatch';
+    swissEl.textContent = logoMode === 2 ? 'OS' : 'SWISS';
+    swEl.setAttribute('font-size', logoMode === 2 ? '9.8' : '9.6');
+    swissEl.setAttribute('font-size', logoMode === 2 ? '6' : '3.8');
+    swissEl.setAttribute('letter-spacing', logoMode === 2 ? '1.6' : '0.55');
     var handFill = settings.handColor;
     var handOutline = luma(handFill) >= 140 ? '#000000' : '#FFFFFF';
     $('pvHands').setAttribute('fill', handFill);
@@ -584,13 +628,13 @@
 
     // Seconds hand.
     var secG = $('pvSeconds');
-    secG.style.display = settings.showSeconds ? '' : 'none';
+    secG.style.display = settings.secMode !== 0 ? '' : 'none';
     var secLines = secG.querySelectorAll('line');
     for (var i = 0; i < secLines.length; i++) secLines[i].setAttribute('stroke', settings.secColor);
 
     // Corner indicator badges, placed in the open wedges between the X arms with the
     // same slot table the watchface uses, so nothing sits on top of the X.
-    var SLOTS = [[-10.2, 0.84], [10.2, 0.84], [291, 0.76], [270, 0.76], [249, 0.76], [66, 0.76], [113, 0.76]];
+    var SLOTS = [[-10.2, 0.84], [10.2, 0.84], [291, 0.76], [270, 0.76], [249, 0.76], [66, 0.76], [113, 0.76], [0, 0.82], [0, 0.76], [180, 0.60]];
     var CORNER_SLOTS = { 1: [0, 2, 3, 4], 2: [1, 5, 6, 3], 3: [4, 3, 2, 5], 4: [6, 5, 4, 1], 5: [3, 2, 4, 5] };
     var items = [];
     if (settings.btCorner) items.push({ kind: 'bt', corner: settings.btCorner });
@@ -604,17 +648,32 @@
       if (it.kind === 'batt' && settings.battPct) return settings.battPct >= 3 ? 24 : 14;
       return 2 * rB;
     });
+    var topCount = 0, botCount = 0;
+    items.forEach(function (it) {
+      if (it.corner === 1 || it.corner === 2) topCount++;
+      if (it.corner === 3 || it.corner === 4) botCount++;
+    });
     var used = {};
     var placed = [];
     for (var n = 0; n < items.length; n++) {
-      var pref = CORNER_SLOTS[items[n].corner] || [];
+      var corner = items[n].corner;
+      var pref = [];
+      if ((corner === 1 || corner === 2) && topCount === 1) pref.push(settings.topText ? 8 : 7);
+      if ((corner === 3 || corner === 4) && botCount === 1) pref.push(9);
+      pref = pref.concat(CORNER_SLOTS[corner] || []);
       var chosen = -1, bx2 = 80, by2 = 80;
       for (var pass = 0; pass < 2 && chosen < 0; pass++) {
-        var cand = pass === 0 ? pref : [0, 1, 2, 3, 4, 5, 6];
+        var cand = pass === 0 ? pref : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
         for (var k = 0; k < cand.length; k++) {
           var sl = cand[k];
           if (used[sl]) continue;
-          if ((sl === 0 || sl === 1) && (settings.topText || items[n].kind === 'weather')) continue;
+          if (sl === 0 || sl === 1) {
+            if (settings.topText || items[n].kind === 'weather') continue;
+          } else if (sl === 7 || sl === 8) {
+            if (widths[n] > 34) continue;
+          } else if (sl === 9) {
+            if (widths[n] > 20) continue;
+          }
           var rad = SLOTS[sl][0] * Math.PI / 180;
           var rr = SLOTS[sl][1] * 76;
           var tx = 80 + Math.sin(rad) * rr;
@@ -710,7 +769,7 @@
     for (var k in selects) {
       if (selects.hasOwnProperty(k)) selects[k].value = String(settings[k]);
     }
-    showSecondsEl.checked = !!settings.showSeconds;
+    secTimeoutRow.hidden = settings.secMode !== 2;
     weatherIconEl.checked = !!settings.weatherIcon;
     tempShowUnitEl.checked = !!settings.tempShowUnit;
 
@@ -805,15 +864,10 @@
 
   Object.keys(selects).forEach(function (key) {
     selects[key].addEventListener('change', function () {
-      var max = key === 'tempUnit' ? 1 : (key === 'topText' ? 2 : ((key === 'dateMode' || key === 'battPct') ? 4 : 5));
+      var max = key === 'tempUnit' ? 1 : (key === 'secTimeout' ? 120 : ((key === 'topText' || key === 'secMode' || key === 'logoMode') ? 2 : ((key === 'dateMode' || key === 'battPct') ? 4 : 5)));
       settings[key] = clampInt(selects[key].value, 0, max, DEFAULTS[key]);
       markDirty();
     });
-  });
-
-  showSecondsEl.addEventListener('change', function () {
-    settings.showSeconds = !!showSecondsEl.checked;
-    markDirty();
   });
 
   weatherIconEl.addEventListener('change', function () {

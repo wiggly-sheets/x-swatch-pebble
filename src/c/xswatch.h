@@ -4,7 +4,7 @@
 
 #define XS_PERSIST_SETTINGS 1
 #define XS_PERSIST_WEATHER 2
-#define XS_BLOB_LEN 21
+#define XS_BLOB_LEN 23
 #define XS_BLOB_VERSION 1
 #define XS_WEATHER_STALE_SEC (20 * 60)
 
@@ -31,6 +31,20 @@ enum {
   XS_UNIT_F = 1
 };
 
+// Seconds hand display mode.
+enum {
+  XS_SEC_OFF = 0,
+  XS_SEC_ALWAYS = 1,
+  XS_SEC_ACTIVE = 2  // only while the watch is lit up / active, for sec_timeout seconds
+};
+
+// Bottom wordmark.
+enum {
+  XS_LOGO_OFF = 0,
+  XS_LOGO_SWATCH = 1,  // swatch SWISS
+  XS_LOGO_PEBBLE = 2   // pebble OS
+};
+
 // Optional inscription along the top of the dial.
 enum {
   XS_TOP_OFF = 0,
@@ -48,7 +62,9 @@ enum {
 };
 
 typedef struct {
-  uint8_t show_seconds;
+  uint8_t sec_mode;
+  uint8_t sec_timeout;
+  uint8_t logo_mode;
   uint8_t date_mode;
   uint8_t batt_corner;
   uint8_t bt_corner;
