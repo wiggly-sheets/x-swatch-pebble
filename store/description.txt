@@ -9,6 +9,6 @@ Everything is set from the watchface's settings page in the Pebble app — no on
 - Logo: swatch SWISS, pebble OS, or hidden.
 - Indicators: battery, Bluetooth, weather in any corner, on the left, beside/above/below the date, or off; battery % beside the icon.
 - Weather: current temperature from Open-Meteo using your phone's location — °C/°F, optional unit letter and weather symbol; refreshed every ~15 minutes.
-- Top text: off, © PEBBLE 2027, or © 1987 SWATCH AG as on the original — curved near the rim on round watches.
+- Top text: off, © 2027 PEBBLE, or © 1987 SWATCH AG as on the original — curved near the rim on round watches.
 
 Weather data by Open-Meteo.com; location only used for weather.

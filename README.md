@@ -20,7 +20,7 @@ watchface settings page; there are no on-watch menus.
 - **Seconds hand**: off, always on, or only while lit up/active (backlight, button press, tap or focus) with a 5/10/15/30/60 s timeout; ticks once a minute while hidden.
 - **Battery percentage**: optionally shown above, below, left or right of the battery icon.
 - **Top text**: optional inscription along the top, curved on round dials and straight on
-  rectangular ones: off, "© PEBBLE 2027", or "© 1987 SWATCH AG" as on the original watch.
+  rectangular ones: off, "© 2027 PEBBLE", or "© 1987 SWATCH AG" as on the original watch.
 - **Indicators**: battery, Bluetooth and weather can each be placed in any corner, on the
   left side (9 o'clock), or turned off. The weather reading can show its unit (e.g. 21°C)
   or just degrees, and can carry a condition icon. Weather is the current temperature in °C or °F from Open-Meteo, located with the

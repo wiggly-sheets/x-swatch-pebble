@@ -2,7 +2,7 @@
 """Generate the curved top inscriptions for the round dials.
 
 Two variants, each rendered at 260 px (gabbro) and 180 px (chalk) in black and white:
-  copy_260_*.png / copy_180_*.png   -> "© PEBBLE 2027"
+  copy_260_*.png / copy_180_*.png   -> "© 2027 PEBBLE"
   copy87_260_*.png / copy87_180_*.png -> "© 1987 SWATCH AG"
 The text sits close to the rim, inside the white top wedge between the X arms.
 Requires Pillow and macOS Arial Bold.
@@ -11,7 +11,7 @@ import math
 import os
 from PIL import Image, ImageDraw, ImageFont
 
-VARIANTS = (("copy", "© PEBBLE 2027"), ("copy87", "© 1987 SWATCH AG"))
+VARIANTS = (("copy", "© 2027 PEBBLE"), ("copy87", "© 1987 SWATCH AG"))
 FONT_CANDIDATES = [
     "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
     "/System/Library/Fonts/Supplemental/Arial.ttf",

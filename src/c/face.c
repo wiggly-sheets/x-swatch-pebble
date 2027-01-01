@@ -187,7 +187,7 @@ static void draw_top_text_round(GContext *ctx, int cx, int cy, int R, GColor ink
 #else
 static const char *top_text_string(void) {
   if (g_settings.top_text == XS_TOP_SWATCH) return "\xC2\xA9 1987 SWATCH AG";
-  if (g_settings.top_text == XS_TOP_PEBBLE) return "\xC2\xA9 PEBBLE 2027";
+  if (g_settings.top_text == XS_TOP_PEBBLE) return "\xC2\xA9 2027 PEBBLE";
   return "";
 }
 
