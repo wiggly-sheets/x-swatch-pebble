@@ -179,7 +179,7 @@
           <line x1="80" y1="88.5" x2="80" y2="11.6" stroke="#FF0000" stroke-width="1.3"/>
         </g>
         <circle id="pvHub" cx="80" cy="80" r="5.7" fill="#ffffff" stroke="#000000" stroke-width="0.8"/>
-        <circle cx="80" cy="80" r="2.8" fill="none" stroke="#000000" stroke-width="0.6"/>
+        <circle id="pvHubInner" cx="80" cy="80" r="2.8" fill="none" stroke="#000000" stroke-width="0.6"/>
       </svg>
     </div>
   </header>
@@ -215,6 +215,13 @@
       </button>
     </div>
     <div class="palette" data-palette="xColor" hidden></div>
+    <div class="row colour-row">
+      <span class="label">Hands</span>
+      <button type="button" class="swatch-btn" data-colour="handColor" aria-label="Choose hands colour">
+        <span class="swatch"></span><span class="hex"></span><span class="chev">▾</span>
+      </button>
+    </div>
+    <div class="palette" data-palette="handColor" hidden></div>
     <div class="row colour-row">
       <span class="label">Seconds hand</span>
       <button type="button" class="swatch-btn" data-colour="secColor" aria-label="Choose seconds hand colour">
@@ -378,12 +385,12 @@
   var DEFAULTS = {
     showSeconds: false, dateMode: 1, battCorner: 2, btCorner: 1, weatherCorner: 0,
     tempUnit: 0, weatherIcon: false, battPct: 0, tempShowUnit: false, topText: 0,
-    bg: '#FFFFFF', xColor: '#000000', secColor: '#FF0000'
+    bg: '#FFFFFF', xColor: '#000000', secColor: '#FF0000', handColor: '#FFFFFF'
   };
   var PRESETS = {
-    classic: { bg: '#FFFFFF', xColor: '#000000', secColor: '#FF0000' },
-    purple: { bg: '#FFFFFF', xColor: '#5555AA', secColor: '#FF0000' },
-    night: { bg: '#000000', xColor: '#FFFFFF', secColor: '#FFFFFF' }
+    classic: { bg: '#FFFFFF', xColor: '#000000', secColor: '#FF0000', handColor: '#FFFFFF' },
+    purple: { bg: '#FFFFFF', xColor: '#5555AA', secColor: '#FF0000', handColor: '#FFFFFF' },
+    night: { bg: '#000000', xColor: '#FFFFFF', secColor: '#FFFFFF', handColor: '#FFFFFF' }
   };
   var CORNER_NAMES = { 0: 'off', 1: 'top left', 2: 'top right', 3: 'bottom left', 4: 'bottom right' };
   var CORNER_DEG = { 1: -45, 2: 45, 3: -135, 4: 135 };
@@ -422,6 +429,7 @@
     s.bg = dark ? '#000000' : '#FFFFFF';
     s.xColor = dark ? '#FFFFFF' : '#000000';
     s.secColor = s.xColor;
+    s.handColor = '#FFFFFF';
   }
   function normalize(input) {
     input = input || {};
@@ -444,6 +452,7 @@
     s.bg = normHex(input.bg, DEFAULTS.bg);
     s.xColor = normHex(input.xColor, DEFAULTS.xColor);
     s.secColor = normHex(input.secColor, DEFAULTS.secColor);
+    s.handColor = normHex(input.handColor, DEFAULTS.handColor);
     if (!isColorWatch) enforceBW(s);
     return s;
   }
@@ -526,6 +535,14 @@
     $('pvX2').setAttribute('fill', settings.xColor);
     $('pvSwatch').setAttribute('fill', ink);
     $('pvSwiss').setAttribute('fill', ink);
+    var handFill = settings.handColor;
+    var handOutline = luma(handFill) >= 140 ? '#000000' : '#FFFFFF';
+    $('pvHands').setAttribute('fill', handFill);
+    $('pvHands').setAttribute('stroke', handOutline);
+    $('pvHub').setAttribute('fill', handFill);
+    $('pvHub').setAttribute('stroke', handOutline);
+    var hubInner = $('pvHubInner');
+    if (hubInner) hubInner.setAttribute('stroke', handOutline);
     var topLabel = settings.topText === 2 ? '© 1987 SWATCH AG' : '© PEBBLE 2027';
     $('pvCopy').setAttribute('fill', ink);
     $('pvCopy').setAttribute('font-size', settings.topText === 2 ? '4.1' : '4.8');
@@ -779,6 +796,7 @@
       settings.bg = p.bg;
       settings.xColor = p.xColor;
       settings.secColor = p.secColor;
+      settings.handColor = p.handColor;
       if (!isColorWatch) enforceBW(settings);
       closePalettes(null);
       markDirty();

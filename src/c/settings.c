@@ -31,6 +31,7 @@ void xs_settings_defaults(XsSettings *s) {
   s->bg = 0xFFFFFF;
   s->x_color = 0x000000;
   s->sec_color = 0xFF0000;
+  s->hand_color = 0xFFFFFF;
 }
 
 void xs_settings_sanitize(XsSettings *s) {
@@ -47,17 +48,19 @@ void xs_settings_sanitize(XsSettings *s) {
   s->bg &= 0xFFFFFF;
   s->x_color &= 0xFFFFFF;
   s->sec_color &= 0xFFFFFF;
+  s->hand_color &= 0xFFFFFF;
 
 #ifndef PBL_COLOR
   bool dark = luma(s->bg) < 128;
   s->bg = dark ? 0x000000 : 0xFFFFFF;
   s->x_color = dark ? 0xFFFFFF : 0x000000;
   s->sec_color = s->x_color;
+  s->hand_color = 0xFFFFFF;
 #endif
 }
 
 bool xs_settings_from_blob(XsSettings *s, const uint8_t *blob, size_t len) {
-  // 16- and 17-byte blobs are older layouts without the newer flags.
+  // 16- to 18-byte blobs are older layouts without the newer flags.
   if (!blob || len < 16 || len > XS_BLOB_LEN) return false;
   if (blob[0] != XS_BLOB_VERSION) return false;
   s->show_seconds = blob[1];
@@ -73,6 +76,8 @@ bool xs_settings_from_blob(XsSettings *s, const uint8_t *blob, size_t len) {
   s->batt_pct = (len >= 18) ? (blob[17] & 7) : XS_PCT_OFF;
   s->temp_show_unit = (len >= 18) ? ((blob[17] >> 3) & 1) : 0;
   s->top_text = (len >= 18) ? ((blob[17] >> 4) & 3) : XS_TOP_OFF;
+  s->hand_color = (len >= 21) ? (((uint32_t)blob[18] << 16) | ((uint32_t)blob[19] << 8) | blob[20])
+                              : 0xFFFFFF;
   xs_settings_sanitize(s);
   return true;
 }
@@ -97,6 +102,9 @@ void xs_settings_to_blob(const XsSettings *s, uint8_t *blob) {
   blob[15] = s->sec_color & 0xFF;
   blob[16] = s->weather_icon ? 1 : 0;
   blob[17] = (s->batt_pct & 7) | (s->temp_show_unit ? 8 : 0) | ((s->top_text & 3) << 4);
+  blob[18] = (s->hand_color >> 16) & 0xFF;
+  blob[19] = (s->hand_color >> 8) & 0xFF;
+  blob[20] = s->hand_color & 0xFF;
 }
 
 void xs_settings_load(void) {

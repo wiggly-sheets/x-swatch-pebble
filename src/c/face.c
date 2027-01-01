@@ -55,11 +55,20 @@ static GColor ink_color(void) {
 }
 
 static GColor hand_fill_color(void) {
+#if XS_IS_COLOR
+  return GColorFromHEX(g_settings.hand_color);
+#else
   return GColorWhite;
+#endif
 }
 
 static GColor hand_outline_color(void) {
+#if XS_IS_COLOR
+  // Light hands get a black outline, dark hands a white one, so they read on any face.
+  return rgb_luma(g_settings.hand_color) >= 140 ? GColorBlack : GColorWhite;
+#else
   return GColorBlack;
+#endif
 }
 
 // ---------------------------------------------------------------- text helpers

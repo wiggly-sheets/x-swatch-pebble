@@ -4,7 +4,7 @@
 
 #define XS_PERSIST_SETTINGS 1
 #define XS_PERSIST_WEATHER 2
-#define XS_BLOB_LEN 18
+#define XS_BLOB_LEN 21
 #define XS_BLOB_VERSION 1
 #define XS_WEATHER_STALE_SEC (20 * 60)
 
@@ -61,6 +61,7 @@ typedef struct {
   uint32_t bg;
   uint32_t x_color;
   uint32_t sec_color;
+  uint32_t hand_color;
 } XsSettings;
 
 extern XsSettings g_settings;

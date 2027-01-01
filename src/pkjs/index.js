@@ -23,7 +23,8 @@ var DEFAULTS = {
   topText: 0,
   bg: '#FFFFFF',
   xColor: '#000000',
-  secColor: '#FF0000'
+  secColor: '#FF0000',
+  handColor: '#FFFFFF'
 };
 
 function watchPlatform() {
@@ -78,11 +79,13 @@ function normalizeSettings(input) {
   s.bg = normHex(input.bg, DEFAULTS.bg);
   s.xColor = normHex(input.xColor, DEFAULTS.xColor);
   s.secColor = normHex(input.secColor, DEFAULTS.secColor);
+  s.handColor = normHex(input.handColor, DEFAULTS.handColor);
   if (!isColorPlatform()) {
     var dark = luma(s.bg) < 128;
     s.bg = dark ? '#000000' : '#FFFFFF';
     s.xColor = dark ? '#FFFFFF' : '#000000';
     s.secColor = s.xColor;
+    s.handColor = '#FFFFFF';
   }
   return s;
 }
@@ -105,10 +108,12 @@ function saveSettings(s) {
 
 function encodeSettingsBlob(s) {
   var bg = hexToRgb(s.bg), x = hexToRgb(s.xColor), sec = hexToRgb(s.secColor);
+  var hand = hexToRgb(s.handColor);
   return [1, s.showSeconds ? 1 : 0, s.dateMode, s.battCorner, s.btCorner, s.weatherCorner,
           s.tempUnit, bg[0], bg[1], bg[2], x[0], x[1], x[2], sec[0], sec[1], sec[2],
           s.weatherIcon ? 1 : 0,
-          (s.battPct & 7) | (s.tempShowUnit ? 8 : 0) | ((s.topText & 3) << 4)];
+          (s.battPct & 7) | (s.tempShowUnit ? 8 : 0) | ((s.topText & 3) << 4),
+          hand[0], hand[1], hand[2]];
 }
 
 function sendSettingsToWatch(s) {

@@ -13,7 +13,7 @@ watchface settings page; there are no on-watch menus.
 - **Presets**: Classic (black X on white, red seconds hand), Purple (purple X on white,
   red seconds hand), Night (white on black, white seconds hand). White hands with a black
   outline on every model; the default settings show battery, Bluetooth and date only.
-- **Colours**: background, X and seconds hand, from the 64 colours a Pebble can show. On
+- **Colours**: background, X, hands and seconds hand, from the 64 colours a Pebble can show. On
   black-and-white watches this becomes an **Inverse mode** switch that flips the face from
   black-on-white to white-on-black; the X, logo, date, hands and indicators all invert.
 - **Date**: off, day number (13), weekday + day (Tue 13), US (12/13/26) or EU (13/12/26).
